@@ -14,7 +14,7 @@ Verifies that the Express HTTP server is running and able to handle requests, in
 
 - **Full URL:** `GET http://localhost:5000/api/health`
 - **Success Status:** `200 OK`
-- **Response Body:**
+- **Verified Live Response (Phase 6):**
 ```json
 {
   "success": true,
@@ -33,7 +33,7 @@ Verifies whether the Express application and MongoDB connection are ready to ser
 - **Response Header:** `Cache-Control: no-store` (prevents browsers, proxies, or CDNs from caching stale readiness status)
 
 #### Ready Response (`200 OK`)
-Returned when `mongoose.connection.readyState === 1` (`connected`):
+Returned when `mongoose.connection.readyState === 1` (`connected`) — **verified live against local MongoDB `8.3.2` (`boardlink`)**:
 ```json
 {
   "success": true,
@@ -43,7 +43,7 @@ Returned when `mongoose.connection.readyState === 1` (`connected`):
 ```
 
 #### Unavailable Response (`503 Service Unavailable`)
-Returned when `mongoose.connection.readyState !== 1` (`disconnected`, `connecting`, `disconnecting`, or unknown):
+Returned when `mongoose.connection.readyState !== 1` (`disconnected`, `connecting`, `disconnecting`, or unknown) — **verified via isolated readiness state tests**:
 ```json
 {
   "success": false,
@@ -90,16 +90,18 @@ All error and unmatched route responses follow the standard JSON structure (`bac
 
 ---
 
-## 4. Frontend Integration Instructions (For GitHub Copilot)
+## 4. Startup & MongoDB Integration Behavior (Phase 6)
 
-- Read the API base URL from the frontend environment variable (`VITE_API_BASE_URL=http://localhost:5000/api` for Vite, or the confirmed framework equivalent) rather than hardcoding URLs.
-- Use `GET /api/health` for lightweight process availability checks and `GET /api/ready` to confirm backend + MongoDB availability before loading application views.
-- Always parse `response.ok` / HTTP status codes (`200` vs `503` / `4xx` / `500`) alongside the JSON `success` boolean, and gracefully render loading or service-unavailable UI states when `/api/ready` returns `503` or the API is unreachable.
-- Do not cache `/api/ready` responses on the client; the backend explicitly sends `Cache-Control: no-store`.
+- **MongoDB Integration Status:** Connected to local MongoDB (`mongodb://127.0.0.1:27017/boardlink`, server `8.3.2`) via `backend/src/config/db.js` (`connectDB` / `disconnectDB`).
+- **Fail-Fast Startup Policy:** During server startup (`backend/src/server.js`), the backend validates `PORT` and `MONGODB_URI`, connects to MongoDB first, and only binds HTTP port `5000` after MongoDB connects. If the initial database connection fails, the HTTP server does not start and the process exits with code `1`.
+- **When HTTP `503` Applies:** Once the HTTP server is running, if the MongoDB connection drops or transitions out of `readyState === 1` (e.g., `disconnected`, `connecting`, or `disconnecting`), `GET /api/health` continues returning `200` while `GET /api/ready` immediately returns `503 Service Unavailable` with `Cache-Control: no-store`.
 
 ---
 
-## 5. Current Implementation Status & Expected Phase 6 Changes
+## 5. Frontend Integration Instructions (For GitHub Copilot)
 
-- **Phase 5 Baseline Limitations:** Before Phase 6 MongoDB integration, the server starts without calling `mongoose.connect()`, so `GET /api/ready` returns `503` (`database: "disconnected"`). Additionally, full CORS and Helmet middleware (Phase 8) are not yet mounted in `app.js`, so cross-origin browser requests from a separate frontend origin will require Phase 8 CORS configuration.
-- **Expected Behavior After Phase 6:** The server uses a fail-fast startup sequence that connects to MongoDB (`boardlink`) before binding HTTP port `5000`. Once running, `GET /api/ready` returns `200 OK` (`database: "connected"`), while `503 Service Unavailable` applies if the database connection drops or transitions out of state `1` while the HTTP server remains running.
+- Read the API base URL from the frontend environment variable (`VITE_API_BASE_URL=http://localhost:5000/api` for Vite, or the confirmed framework equivalent) rather than hardcoding URLs.
+- Use `GET /api/health` for lightweight process availability checks and `GET /api/ready` to confirm backend + MongoDB availability before loading application views.
+- Always inspect HTTP status codes (`200` vs `503` / `4xx` / `500`) alongside the JSON `success` boolean, and gracefully render loading or service-unavailable states when `/api/ready` returns `503` or the API is unreachable.
+- Do not cache `/api/ready` responses on the client; the backend explicitly sends `Cache-Control: no-store`.
+- **Remaining Pre-Integration Note:** Full CORS and Helmet middleware (Phase 8) are not yet mounted in `app.js`, so browser cross-origin calls from the frontend origin will require Phase 8 CORS configuration before browser integration testing.

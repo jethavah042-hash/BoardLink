@@ -1,7 +1,14 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import app from './app.js';
+import { connectDB, disconnectDB } from './config/db.js';
 
-dotenv.config({ quiet: true });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const backendEnvPath = path.resolve(__dirname, '../.env');
+
+dotenv.config({ path: backendEnvPath, quiet: true });
 
 const DEFAULT_PORT = 5000;
 const SHUTDOWN_TIMEOUT_MS = 10000;
@@ -23,37 +30,29 @@ function parsePort(rawPort) {
   return parsed;
 }
 
-const port = parsePort(process.env.PORT);
+function startHttpServer(port) {
+  return new Promise((resolve, reject) => {
+    const httpServer = app.listen(port);
 
-if (port === null) {
-  console.error(
-    'Invalid PORT configuration. PORT must be an integer between 1 and 65535.',
-  );
-  process.exit(1);
+    const onListening = () => {
+      httpServer.off('error', onError);
+      resolve(httpServer);
+    };
+
+    const onError = (error) => {
+      httpServer.off('listening', onListening);
+      reject(error);
+    };
+
+    httpServer.once('listening', onListening);
+    httpServer.once('error', onError);
+  });
 }
 
-const environment = process.env.NODE_ENV || 'development';
+let server = null;
 let isShuttingDown = false;
 
-const server = app.listen(port, () => {
-  console.log(`BoardLink API server running on http://localhost:${port}`);
-  console.log(`Environment: ${environment}`);
-});
-
-server.on('error', (error) => {
-  if (error?.code === 'EADDRINUSE') {
-    console.error(
-      `Port ${port} is already in use. Stop the conflicting process or configure a different PORT.`,
-    );
-  } else {
-    console.error(
-      `Failed to start BoardLink API server: ${error?.code || error?.name || 'Unknown error'}`,
-    );
-  }
-  process.exit(1);
-});
-
-function gracefulShutdown(signal) {
+async function gracefulShutdown(signal) {
   if (isShuttingDown) {
     return;
   }
@@ -67,16 +66,99 @@ function gracefulShutdown(signal) {
   }, SHUTDOWN_TIMEOUT_MS);
   forceExitTimer.unref();
 
-  server.close((err) => {
-    clearTimeout(forceExitTimer);
-    if (err) {
-      console.error('Error while closing HTTP server.');
-      process.exit(1);
+  let exitCode = 0;
+
+  try {
+    if (server) {
+      await new Promise((resolve, reject) => {
+        server.close((err) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+          resolve();
+        });
+      });
+      server = null;
+      console.log('BoardLink API server closed cleanly.');
     }
-    console.log('BoardLink API server closed cleanly.');
-    process.exit(0);
-  });
+
+    await disconnectDB();
+  } catch (error) {
+    console.error(
+      `Error during graceful shutdown: ${error?.message || 'Unknown error'}`,
+    );
+    exitCode = 1;
+  } finally {
+    clearTimeout(forceExitTimer);
+    process.exit(exitCode);
+  }
 }
 
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => {
+  void gracefulShutdown('SIGINT');
+});
+process.on('SIGTERM', () => {
+  void gracefulShutdown('SIGTERM');
+});
+
+async function startServer() {
+  const port = parsePort(process.env.PORT);
+
+  if (port === null) {
+    console.error(
+      'Invalid PORT configuration. PORT must be an integer between 1 and 65535.',
+    );
+    process.exit(1);
+  }
+
+  const mongoUri = process.env.MONGODB_URI;
+  if (typeof mongoUri !== 'string' || mongoUri.trim().length === 0) {
+    console.error('Missing required environment configuration: MONGODB_URI.');
+    process.exit(1);
+  }
+
+  const environment = process.env.NODE_ENV || 'development';
+
+  try {
+    await connectDB(mongoUri);
+  } catch (error) {
+    console.error(
+      error?.message || 'Unable to establish initial MongoDB connection.',
+    );
+    try {
+      await disconnectDB();
+    } catch {
+      // Ignore secondary cleanup error during fail-fast startup abort.
+    }
+    process.exit(1);
+  }
+
+  try {
+    server = await startHttpServer(port);
+    console.log(`BoardLink API server running on http://localhost:${port}`);
+    console.log(`Environment: ${environment}`);
+  } catch (error) {
+    if (error?.code === 'EADDRINUSE') {
+      console.error(
+        `Port ${port} is already in use. Stop the conflicting process or configure a different PORT.`,
+      );
+    } else {
+      console.error(
+        `Failed to start BoardLink API server: ${error?.code || error?.name || 'Unknown error'}`,
+      );
+    }
+
+    try {
+      await disconnectDB();
+    } catch (disconnectError) {
+      console.error(
+        disconnectError?.message ||
+          'Failed to disconnect MongoDB after HTTP startup failure.',
+      );
+    }
+    process.exit(1);
+  }
+}
+
+void startServer();
