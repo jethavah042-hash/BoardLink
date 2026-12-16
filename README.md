@@ -28,11 +28,12 @@ This repository establishes the **Week 1 development foundation** for BoardLink.
 | Backend Foundation & API | **Completed locally** | Express skeleton, `/api/health`, `/api/ready`, MongoDB connection, env validation, CORS & Helmet |
 | Security Linting & Automated QA | **Completed locally** | `0` ESLint errors/warnings (`15` security rules); `137/137` Vitest/Supertest tests; V8 thresholds met |
 | Root Developer Workflow | **Completed locally** | `17` delegating scripts in root [`package.json`](package.json) (backend-only scope) |
+| Initial Backend Verification | **Completed locally** | Independent Phase 14 backend QA passed ([`docs/initial-verification.md`](docs/initial-verification.md)); full-stack pending |
 | Frontend Framework & UI | **Blocked / Pending** | Original requirement states `React JS 14`; awaiting mentor clarification before Phase 3 & Copilot UI |
 | Docker Development Setup | **Blocked / Pending** | Docker Desktop & Docker Compose not yet installed on the development machine (Phase 10) |
 | GitHub Push & Pull Request #1 | **Pending** | All work committed locally on `develop`; remote push and PR #1 held until UI & final QA |
 
-See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker.
+See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker, and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 backend QA results.
 
 ---
 
@@ -178,9 +179,9 @@ See [`docs/development-workflow.md`](docs/development-workflow.md) for full scri
 - **Automated Suite (`npm test`):** `13` files (`6` unit, `7` integration), **`137` passed**, `0` failed, `0` skipped.
 - **V8 Coverage (`npm run test:coverage`):** Statements **`94.07%`** (≥85%), Branches **`86.09%`** (≥80%), Functions **`96.29%`** (≥85%), Lines **`94.03%`** (≥85%).
 - **Strict ESLint (`npm run lint`):** Exit `0`, `0` errors, `0` warnings (`15` `eslint-plugin-security` rules active).
-- **Database Mocking vs. Live Checks:** Default automated tests isolate Mongoose with mocks (`db.test.js`, `readiness.api.test.js`) and never modify `boardlink`; live MongoDB (`8.3.2`) connectivity is verified separately via smoke checks (`npm run dev` + `curl.exe -i`).
+- **Database Mocking vs. Live Checks:** Default automated tests isolate Mongoose with mocks (`db.test.js`, `readiness.api.test.js`) and never modify `boardlink`; live MongoDB (`8.3.2`) connectivity is verified separately via `mongosh` and live smoke checks (`npm run dev`, `npm start`, `curl.exe -i`).
 
-See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for detailed test matrices and coverage breakdowns.
+See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for detailed test matrices and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 verification evidence.
 
 ---
 
@@ -207,6 +208,7 @@ See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.m
 | [`docs/development-workflow.md`](docs/development-workflow.md) | Root npm scripts reference, onboarding flow & troubleshooting |
 | [`docs/developer-onboarding.md`](docs/developer-onboarding.md) | Step-by-step setup, MongoDB checks, Git workflow & troubleshooting table |
 | [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | **Draft** integration contract & safety boundaries for GitHub Copilot |
+| [`docs/initial-verification.md`](docs/initial-verification.md) | Phase 14 independent backend verification, QA evidence & blocker register |
 | [`docs/week-1-status.md`](docs/week-1-status.md) | Original Week 1 traceability matrix, 15-phase progress & blockers |
 
 ---
@@ -215,4 +217,5 @@ See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.m
 
 1. **Frontend Framework & UI Pending (Phase 3):** Awaiting mentor confirmation on `React JS 14`; `frontend/` is empty.
 2. **Docker Runtime Pending (Phase 10):** Docker Desktop and Docker Compose are not installed on this workstation.
-3. **Platform & Scope Boundaries:** Verified on Windows only (Linux/macOS reviewed by design); browser-level CORS and full-stack integration remain pending; authentication, authorization, RBAC, rate limiting, and TLS termination are outside Week 1 scope.
+3. **Full-Stack Verification Pending (Phase 14):** Independent backend verification is complete (`0` backend defects); full-stack integration, browser CORS, and containerized startup remain pending Phases 3, 10, and Copilot UI.
+4. **Platform & Scope Boundaries:** Verified on Windows only (Linux/macOS reviewed by design); authentication, authorization, RBAC, rate limiting, and TLS termination are outside Week 1 scope.
