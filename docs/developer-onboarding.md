@@ -10,11 +10,11 @@
 
 Install the following compatible tools on your development workstation:
 
-- **Node.js:** `>=20.0.0` (tested on `v24.14.1`)
+- **Node.js:** `>=20.19.0` (`>=20.0.0` backend; `>=20.19.0` required by Vite 8 frontend; tested on `v24.14.1`)
 - **npm:** `>=10.0.0` (tested on `11.11.0`)
 - **Git:** Any modern Git client (tested on `2.53.0.windows.2`)
 - **MongoDB:** Local MongoDB Community Server or another authorized compatible MongoDB deployment (tested locally with MongoDB `8.3.2` and `mongosh`)
-- **Code Editor:** Visual Studio Code (or any editor supporting JavaScript ES Modules and ESLint 9 Flat Config)
+- **Code Editor:** Visual Studio Code (or any editor supporting JavaScript ES Modules and ESLint Flat Config)
 
 Verify installed versions:
 
@@ -61,36 +61,43 @@ git switch develop
 
 ## C. Dependency Installation
 
-BoardLink keeps `backend/` as an independent package with its own `backend/package-lock.json` (no npm workspaces or root `node_modules`). Install the exact locked backend dependency tree from the repository root:
+BoardLink keeps `backend/` and `frontend/` as independent packages with separate `package-lock.json` files (no npm workspaces or root `node_modules`). Install exact locked dependencies from the repository root:
 
 ```powershell
 npm run install:backend
+npm run install:frontend
 ```
 
-*(Uses `npm --prefix backend ci`, which replaces `backend/node_modules/` cleanly.)*
+*(Uses `npm --prefix <dir> ci`, which replaces `node_modules/` cleanly.)*
 
 ---
 
 ## D. Environment Setup
 
-Create `backend/.env` from `backend/.env.example` **only if `backend/.env` does not already exist** (do not overwrite an existing configured `.env` file):
+Create `backend/.env` and `frontend/.env` from their `.env.example` templates **only if missing** (never overwrite an existing configured `.env` file):
 
 **Windows PowerShell:**
 ```powershell
 if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
+if (-not (Test-Path frontend\.env)) { Copy-Item frontend\.env.example frontend\.env }
 ```
 
 **POSIX Shell (Linux / macOS / Git Bash):**
 ```bash
 [ -f backend/.env ] || cp backend/.env.example backend/.env
+[ -f frontend/.env ] || cp frontend/.env.example frontend/.env
 ```
 
-Default local template values (`backend/.env.example`):
+Default local template values (`backend/.env.example` and `frontend/.env.example`):
 ```dotenv
+# backend/.env
 NODE_ENV=development
 PORT=5000
 MONGODB_URI=mongodb://127.0.0.1:27017/boardlink
 CORS_ORIGIN=http://localhost:5173
+
+# frontend/.env (publicly bundled in Vite browser assets — never store secrets here)
+VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
 Never commit `.env` files or real credentials; `.gitignore` ignores all `.env*` files while keeping `.env.example` tracked.
@@ -114,23 +121,28 @@ Never commit `.env` files or real credentials; `.gitignore` ignores all `.env*` 
 
 ## F. Quality & Security Verification
 
-Run the centralized quality check (strict ESLint + full Vitest suite + V8 coverage) and production dependency audit before starting work:
+Run the full-stack quality gate (backend ESLint + Vitest/coverage + frontend ESLint + Vite production build) and production audits:
 
 ```powershell
-npm run check
+npm run check:fullstack
 npm run audit:production
+npm run audit:frontend
 ```
 
-*(Note: `npm run audit:backend` currently exits `1` due to two moderate dev-only advisories in `minimatch@10.2.6` via `nodemon@3.1.14`. See [`docs/api-security.md`](api-security.md) and [`docs/security-linting.md`](security-linting.md) for details.)*
+*(Note: `npm run audit:frontend` and `npm run audit:frontend:production` report `0` vulnerabilities, while `npm run audit:backend` currently exits `1` due to two moderate dev-only advisories in `minimatch@10.2.6` via `nodemon@3.1.14`. See [`docs/api-security.md`](api-security.md) and [`docs/frontend-setup.md`](frontend-setup.md) for details.)*
 
 ---
 
-## G. Start & Verify the Backend
+## G. Start & Verify Backend and Frontend
 
-Start the development server from the repository root:
+Start backend and frontend in **two separate terminals** from the repository root:
 
 ```powershell
-npm run dev
+# Terminal 1 – Backend API (port 5000 + MongoDB)
+npm run dev:backend
+
+# Terminal 2 – Frontend Vite Dev Server (port 5173)
+npm run dev:frontend
 ```
 
 Illustrative startup output:

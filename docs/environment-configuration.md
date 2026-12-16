@@ -1,8 +1,8 @@
 # BoardLink – Environment Configuration & Validation
 
 **Project:** BoardLink  
-**Module:** `backend/src/config/env.js`  
-**Templates:** `backend/.env.example`, `.env.example`
+**Modules:** `backend/src/config/env.js` · `frontend/src/config/env.js`  
+**Templates:** `backend/.env.example`, `frontend/.env.example`, `.env.example`
 
 ---
 
@@ -22,9 +22,11 @@ If any variable is missing or invalid, startup aborts immediately with exit code
 | `PORT` | Optional | `5000` | Must be a whole integer between `1` and `65535` (empty or non-numeric strings rejected). |
 | `MONGODB_URI` | **Yes** | None | Non-empty `mongodb://` or `mongodb+srv://` URI validated via linear-time `hasValidMongoAuthority()` (non-empty host, valid `@` userinfo if present, no whitespace). |
 | `CORS_ORIGIN` | **Yes** | None | Non-empty single origin or comma-separated list of exact `http://` or `https://` origins (`parsed.origin === origin`). No wildcards (`*`), paths, queries, or trailing slashes. |
-| `VITE_API_BASE_URL` | Future frontend config | `http://localhost:5000/api` (provisional) | Listed in root `.env.example` as a provisional Vite placeholder; applies only if a compatible Vite frontend is confirmed in Phase 3. |
+| `VITE_API_BASE_URL` *(Frontend)* | **Yes** *(Frontend)* | None *(configured in `frontend/.env`)* | Verified by `frontend/src/config/env.js`: exact `http://` or `https://` URL ending at `/api`, no embedded credentials/queries/fragments; trailing slashes stripped cleanly (`http://localhost:5000/api`). |
 
-> **Note:** `localhost:5173` is a provisional frontend development origin pending mentor confirmation of the Phase 3 frontend framework. `backend/src/config/env.js` loads `backend/.env` via `import.meta.url` regardless of working directory while always giving precedence to externally injected `process.env` variables (no physical `.env` file is required when all mandatory variables are injected).
+> **Note:** `http://localhost:5173` is the active local Vite frontend development origin matching `backend/.env`. Remember that `http://localhost:5173` and `http://127.0.0.1:5173` are distinct origins. Backend `env.js` loads `backend/.env` via `import.meta.url` while prioritizing pre-set `process.env` values. Frontend `env.js` reads `import.meta.env.VITE_API_BASE_URL` and never accesses `process.env`.
+
+> **Public Frontend Bundle Warning:** All `VITE_`-prefixed variables are embedded publicly in browser builds. Never place `MONGODB_URI`, passwords, JWT secrets, or private keys in `frontend/.env` or `frontend/.env.example`.
 
 ---
 

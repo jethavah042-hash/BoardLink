@@ -9,15 +9,16 @@ Week 1 MERN stack repository initialization, Express.js API foundation, MongoDB 
 This repository establishes the **Week 1 development foundation** for BoardLink. The currently implemented scope covers:
 
 - Repository initialization and `main` / `develop` branch workflow
+- Frontend foundation (`boardlink-frontend@0.1.0`): React `19.3.1`, Vite `8.4.4`, Tailwind CSS `4.3.5`, JavaScript ES Modules, `env.js` validation, `systemApi.js` Fetch service, ESLint `10.17.0` Flat Config, and minimal placeholder
 - Modular Express.js ES Module API skeleton (`createApp` factory + `server.js` lifecycle)
 - MongoDB connectivity via Mongoose (`boardlink` database) with fail-fast startup and graceful shutdown
 - Centralized environment configuration and validation (`NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`)
 - Environment-driven CORS allowlist and Helmet HTTP security headers
-- Strict ESLint 9 Flat Config + `eslint-plugin-security` static analysis
+- Strict backend ESLint 9 Flat Config + `eslint-plugin-security` static analysis
 - Vitest + Supertest automated unit/integration testing and V8 code coverage
-- Root delegating npm scripts for reproducible installation, execution, and quality checks
+- Root delegating npm scripts for reproducible backend & frontend installation, execution, and quality checks
 
-> Frontend UI development is intentionally excluded from backend setup and will be implemented separately using GitHub Copilot after frontend framework confirmation.
+> Phase 3 provides the technical frontend foundation only (no final UI/UX, layouts, or business screens). Actual UI design and components will be implemented separately using GitHub Copilot.
 
 ---
 
@@ -27,13 +28,14 @@ This repository establishes the **Week 1 development foundation** for BoardLink.
 | --- | --- | --- |
 | Backend Foundation & API | **Completed locally** | Express skeleton, `/api/health`, `/api/ready`, MongoDB connection, env validation, CORS & Helmet |
 | Security Linting & Automated QA | **Completed locally** | `0` ESLint errors/warnings (`15` security rules); `137/137` Vitest/Supertest tests; V8 thresholds met |
-| Root Developer Workflow | **Completed locally** | `17` delegating scripts in root [`package.json`](package.json) (backend-only scope) |
+| Root Developer Workflow | **Completed locally** | `26` delegating scripts in root [`package.json`](package.json) (`17` backend + `9` frontend/full-stack) |
 | Initial Backend Verification | **Completed locally** | Independent Phase 14 backend QA passed ([`docs/initial-verification.md`](docs/initial-verification.md)); full-stack pending |
-| Frontend Framework & UI | **Blocked / Pending** | Original requirement states `React JS 14`; awaiting mentor clarification before Phase 3 & Copilot UI |
+| Frontend Foundation (Phase 3) | **Completed locally** | React `19.3.1` + Vite `8.4.4` + Tailwind CSS `4.3.5` initialized & verified ([`docs/frontend-setup.md`](docs/frontend-setup.md)) |
+| Frontend UI/UX (GitHub Copilot) | **Pending (Phase 15)** | Technical placeholder active; design system, layouts & interactive views reserved for GitHub Copilot |
 | Docker Development Setup | **Blocked / Pending** | Docker Desktop & Docker Compose not yet installed on the development machine (Phase 10) |
 | GitHub Push & Pull Request #1 | **Pending** | All work committed locally on `develop`; remote push and PR #1 held until UI & final QA |
 
-See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker, and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 backend QA results.
+See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker, [`docs/frontend-setup.md`](docs/frontend-setup.md) for Phase 3 frontend setup, and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 backend QA results.
 
 ---
 
@@ -41,17 +43,18 @@ See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requiremen
 
 | Component | Package / Technology | Version / Status |
 | --- | --- | --- |
-| Runtime | Node.js | `>=20.0.0` required (tested on `v24.14.1`) |
+| Runtime | Node.js | `>=20.0.0` (backend) / `>=20.19.0` (Vite 8 frontend); tested on `v24.14.1` |
 | Package Manager | npm | `>=10.0.0` required (tested on `11.11.0`) |
+| Frontend Framework | React (`react`, `react-dom`) + Vite (`vite`) | `19.3.1` + `8.4.4` (`@vitejs/plugin-react@6.3.1`) *(replaces ambiguous `React JS 14` requirement)* |
+| Frontend Styling & Lint | Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) + ESLint | Tailwind `4.3.5` + ESLint `10.17.0` (`eslint-plugin-react-hooks@7.1.1`, `react-refresh@0.5.8`) |
 | Web Framework | Express.js (`express`) | `5.3.0` |
 | Database & ODM | MongoDB / Mongoose (`mongoose`) | MongoDB `8.3.2` / `mongoose@9.13.5` |
-| Environment Config | `dotenv` + custom validator | `18.0.10` |
+| Environment Config | `dotenv` + custom validators | `18.0.10` (backend) + `import.meta.env` validator (frontend) |
 | CORS & Security Headers | `cors` / `helmet` | `2.8.6` / `9.0.0` |
-| Dev Auto-Reload | `nodemon` | `3.1.14` (devDependency) |
-| Linting & Security | `eslint`, `@eslint/js`, `eslint-plugin-security`, `globals` | `9.39.5` / `9.39.5` / `4.2.1` / `17.15.0` |
+| Dev Auto-Reload | `nodemon` | `3.1.14` (backend devDependency) |
+| Backend Linting & Security | `eslint`, `@eslint/js`, `eslint-plugin-security`, `globals` | `9.39.5` / `9.39.5` / `4.2.1` / `17.15.0` |
 | Testing & Coverage | `vitest`, `supertest`, `@vitest/coverage-v8` | `5.1.2` / `7.3.2` / `5.1.2` |
 | Version Control | Git | `2.53.0.windows.2` (`main` & `develop` local branches) |
-| Frontend Framework | React (`React JS 14` requirement) & Tailwind CSS | **Pending** mentor confirmation (Phase 3) |
 | Containers | Docker & Docker Compose | **Pending** Docker Desktop installation (Phase 10) |
 
 ---
@@ -93,8 +96,21 @@ BoardLink/
 │   ├── vitest.config.js                 # Vitest + V8 coverage configuration
 │   ├── package.json                     # Independent backend manifest (boardlink-backend)
 │   └── package-lock.json                # Locked backend dependency tree
-├── frontend/                            # Empty on disk (not tracked by Git; pending Phase 3)
-├── docs/                                # Architecture, API, security, QA & onboarding guides
+├── frontend/
+│   ├── public/                          # Empty static directory (untracked until populated)
+│   ├── src/
+│   │   ├── config/env.js                # VITE_API_BASE_URL validation & normalization
+│   │   ├── services/systemApi.js        # Fetch API client for /api/health & /api/ready
+│   │   ├── App.jsx                      # Minimal technical placeholder (for Copilot replacement)
+│   │   ├── index.css                    # Tailwind CSS v4 entrypoint
+│   │   └── main.jsx                     # React 19 StrictMode root mount
+│   ├── .env.example                     # Tracked frontend environment template
+│   ├── eslint.config.js                 # ESLint 10 Flat Config (React Hooks + Refresh)
+│   ├── index.html                       # Document title: BoardLink
+│   ├── package.json                     # Independent frontend manifest (boardlink-frontend)
+│   ├── package-lock.json                # Locked frontend dependency tree
+│   └── vite.config.js                   # Vite 8 + React + Tailwind v4 plugin & strict ports
+├── docs/                                # Architecture, API, frontend, security, QA & onboarding guides
 ├── .env.example                         # Tracked root environment template
 ├── .gitignore                           # Ignores node_modules, .env*, coverage, build, logs
 ├── package.json                         # Root delegating npm scripts
@@ -105,7 +121,7 @@ BoardLink/
 
 ## Prerequisites
 
-- **Node.js:** `>=20.0.0` (tested on `v24.14.1`)
+- **Node.js:** `>=20.19.0` (`>=20.0.0` backend; `>=20.19.0` required by Vite 8 frontend; tested on `v24.14.1`)
 - **npm:** `>=10.0.0` (tested on `11.11.0`)
 - **Git:** Modern Git CLI (tested on `2.53.0.windows.2`)
 - **MongoDB:** Local MongoDB Community Server or an authorized compatible MongoDB instance running on `127.0.0.1:27017` (tested locally on MongoDB `8.3.2`)
@@ -119,19 +135,26 @@ BoardLink/
 cd BoardLink
 git switch develop
 npm run install:backend
+npm run install:frontend
 ```
 
-Create `backend/.env` from `backend/.env.example` **only if it does not already exist** (do not overwrite an existing configured `.env` file):
+Create local environment files from templates **only if they do not already exist** (never overwrite configured `.env` files):
 
 ```powershell
 if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
+if (-not (Test-Path frontend\.env)) { Copy-Item frontend\.env.example frontend\.env }
 ```
 
-Ensure local MongoDB is running (`Get-Service MongoDB` on Windows), then validate and start the backend:
+Ensure local MongoDB is running (`Get-Service MongoDB` on Windows), run the full-stack quality check, and start backend and frontend in separate terminals:
 
 ```powershell
-npm run check
-npm run dev
+npm run check:fullstack
+
+# Terminal 1 (Backend on http://localhost:5000)
+npm run dev:backend
+
+# Terminal 2 (Frontend on http://localhost:5173)
+npm run dev:frontend
 ```
 
 ### Future GitHub Clone Workflow (Applicable After Authorized Initial Push)
@@ -159,16 +182,16 @@ See [`docs/api-contracts.md`](docs/api-contracts.md) for exact JSON schemas, sta
 
 ## Development Commands
 
-All commands run from the repository root (`package.json`) and currently operate on the **backend** only:
+All commands run from the repository root (`package.json`). Note that `npm run dev`, `npm start`, `npm test`, `npm run lint`, and `npm run check` preserve their **backend-only** behavior, while explicit `*:frontend` and `check:fullstack` commands operate on the frontend and combined foundation:
 
-- **Installation:** `npm run install:backend` (`npm --prefix backend ci`)
-- **Development:** `npm run dev` / `npm run dev:backend` (Nodemon on port `5000`)
-- **Standard Startup:** `npm start` / `npm run start:backend` (`node src/server.js`; uses configured env without forcing `NODE_ENV=production`)
-- **Linting:** `npm run lint`, `npm run lint:backend` (`--max-warnings 0`), `npm run lint:fix`
-- **Testing:** `npm test`, `npm run test:backend`, `npm run test:unit`, `npm run test:integration`, `npm run test:watch`
-- **Coverage:** `npm run test:coverage`
-- **Quality Check:** `npm run check` (`npm run lint && npm run test:coverage`; excludes `audit:backend`)
-- **Security Audits:** `npm run audit:production`, `npm run audit:backend`
+- **Installation:** `npm run install:backend` (`npm --prefix backend ci`), `npm run install:frontend` (`npm --prefix frontend ci`)
+- **Development:** `npm run dev` / `npm run dev:backend` (Nodemon on port `5000`); `npm run dev:frontend` (Vite on port `5173`)
+- **Frontend Build & Preview:** `npm run build:frontend` (`vite build`), `npm run preview:frontend` (`vite preview` on port `4173`, local build check only)
+- **Standard Backend Startup:** `npm start` / `npm run start:backend` (`node src/server.js`; uses configured env without forcing `NODE_ENV=production`)
+- **Linting:** `npm run lint`, `npm run lint:backend` (`--max-warnings 0`), `npm run lint:fix`, `npm run lint:frontend`, `npm run lint:frontend:fix`
+- **Backend Testing & Coverage:** `npm test`, `npm run test:backend`, `npm run test:unit`, `npm run test:integration`, `npm run test:watch`, `npm run test:coverage`
+- **Quality Checks:** `npm run check` (backend lint + coverage), `npm run check:fullstack` (`npm run check && npm run lint:frontend && npm run build:frontend`)
+- **Security Audits:** `npm run audit:production`, `npm run audit:backend`, `npm run audit:frontend`, `npm run audit:frontend:production`
 
 See [`docs/development-workflow.md`](docs/development-workflow.md) for full script behavior, prerequisites, and troubleshooting.
 
@@ -207,7 +230,8 @@ See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.m
 | [`docs/testing-and-qa.md`](docs/testing-and-qa.md) | Vitest, Supertest, V8 coverage thresholds & QA verification results |
 | [`docs/development-workflow.md`](docs/development-workflow.md) | Root npm scripts reference, onboarding flow & troubleshooting |
 | [`docs/developer-onboarding.md`](docs/developer-onboarding.md) | Step-by-step setup, MongoDB checks, Git workflow & troubleshooting table |
-| [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | **Draft** integration contract & safety boundaries for GitHub Copilot |
+| [`docs/frontend-setup.md`](docs/frontend-setup.md) | Phase 3 React 19, Vite 8, Tailwind CSS v4 & API client setup guide |
+| [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | Handoff integration contract & safety boundaries for GitHub Copilot |
 | [`docs/initial-verification.md`](docs/initial-verification.md) | Phase 14 independent backend verification, QA evidence & blocker register |
 | [`docs/week-1-status.md`](docs/week-1-status.md) | Original Week 1 traceability matrix, 15-phase progress & blockers |
 
@@ -215,7 +239,7 @@ See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.m
 
 ## Known Limitations
 
-1. **Frontend Framework & UI Pending (Phase 3):** Awaiting mentor confirmation on `React JS 14`; `frontend/` is empty.
+1. **Frontend UI/UX Pending (GitHub Copilot):** Technical frontend foundation (Phase 3) is complete; final UI/UX, design system, layouts, and interactive backend status views will be built separately by GitHub Copilot.
 2. **Docker Runtime Pending (Phase 10):** Docker Desktop and Docker Compose are not installed on this workstation.
-3. **Full-Stack Verification Pending (Phase 14):** Independent backend verification is complete (`0` backend defects); full-stack integration, browser CORS, and containerized startup remain pending Phases 3, 10, and Copilot UI.
+3. **Full-Stack & Browser API Verification Pending (Phase 14):** Independent backend verification is complete and Phase 3 placeholder rendering passed in `webview_browser`; real browser-origin `fetch()` CORS checks and full-stack container runs remain pending UI/Docker completion.
 4. **Platform & Scope Boundaries:** Verified on Windows only (Linux/macOS reviewed by design); authentication, authorization, RBAC, rate limiting, and TLS termination are outside Week 1 scope.

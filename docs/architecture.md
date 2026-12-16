@@ -1,23 +1,25 @@
 # BoardLink – System & Backend Architecture
 
 **Project:** BoardLink  
-**Runtime:** Node.js (`>=20.0.0`, tested on `v24.14.1`) · JavaScript ES Modules  
-**Application Factory:** [`backend/src/app.js`](../backend/src/app.js) (`createApp`)  
-**Process Entrypoint:** [`backend/src/server.js`](../backend/src/server.js)
+**Runtime:** Node.js (`>=20.0.0` backend; `>=20.19.0` Vite 8 frontend; tested on `v24.14.1`) · JavaScript ES Modules  
+**Backend Factory & Entrypoint:** [`backend/src/app.js`](../backend/src/app.js) (`createApp`) · [`backend/src/server.js`](../backend/src/server.js)  
+**Frontend Foundation:** React `19.3.1` + Vite `8.4.4` + Tailwind CSS `4.3.5` ([`frontend/src/App.jsx`](../frontend/src/App.jsx), [`frontend/src/services/systemApi.js`](../frontend/src/services/systemApi.js))
 
 ---
 
 ## 1. Current System Architecture Overview
 
-BoardLink currently implements the Week 1 backend API foundation (`boardlink-backend@0.1.0`) backed by MongoDB (`boardlink` database). Frontend UI initialization (Phase 3) and Docker Compose orchestration (Phase 10) remain pending.
+BoardLink implements the Week 1 backend API foundation (`boardlink-backend@0.1.0`) backed by MongoDB (`boardlink` database) alongside the Phase 3 frontend technical foundation (`boardlink-frontend@0.1.0` — React 19 + Vite 8 + Tailwind CSS v4 placeholder). GitHub Copilot UI/UX development (Phase 15) and Docker Compose orchestration (Phase 10) remain pending.
 
 ```mermaid
 flowchart LR
-    Client["API Client (curl / Supertest / Future Frontend)"]
-    FutureFE["Future Frontend UI (Pending Phase 3)"]
+    Frontend["Frontend Foundation (Vite :5173, React 19 + Tailwind v4)"]
+    SystemApi["systemApi.js (Fetch GET /health & /ready)"]
+    ApiClients["API / QA Clients (curl / Supertest)"]
+    FutureUI["Full Copilot UI Views (Pending Phase 15)"]
     FutureDocker["Docker Compose Infra (Pending Phase 10)"]
 
-    subgraph Backend["Express Backend (createApp)"]
+    subgraph Backend["Express Backend (:5000, createApp)"]
         Sec["Helmet Security & CORS Middleware"]
         Parser["Body Parsers (100kb JSON & URL-encoded)"]
         Router["API Router (/api)"]
@@ -31,10 +33,13 @@ flowchart LR
     Mongoose["Mongoose Connection (readyState)"]
     Mongo[("MongoDB (boardlink)")]
 
-    FutureFE -. "Planned HTTP/CORS integration" .-> Client
+    FutureUI -. "Replaces placeholder App.jsx" .-> Frontend
+    Frontend --> SystemApi
+    SystemApi -. "Configured CORS HTTP/JSON" .-> Sec
     FutureDocker -. "Planned container runtime" .-> Backend
+    FutureDocker -. "Planned container runtime" .-> Frontend
 
-    Client --> Sec --> Parser --> Router
+    ApiClients --> Sec --> Parser --> Router
     Router --> Health
     Router --> Ready
     Parser -. "404 unmatched" .-> NotFound
@@ -128,7 +133,8 @@ flowchart TD
   - **HTTP Integration Tests (`backend/tests/integration/`):** Supertest requests against ephemeral `createApp()` servers (`health`, mocked-state `readiness`, `cors`, `security`, `errors`, `app.factory`).
   - **Server Lifecycle Tests (`server.lifecycle.test.js`):** Isolated Node subprocesses (invalid env, empty URI, unreachable unused port) plus mocked `db.js`/`app.js` doubles for `EADDRINUSE` and shutdown.
   - **Live MongoDB Smoke Verification:** Executed separately via `npm run dev` + `curl.exe -i` against local MongoDB `8.3.2`.
-- **Root Delegation:** [`package.json`](../package.json) delegates all commands cleanly to `backend/` via `npm --prefix backend ...` without npm workspaces or root dependencies.
+- **Root Delegation:** [`package.json`](../package.json) delegates all backend and frontend commands cleanly via `npm --prefix backend ...` and `npm --prefix frontend ...` without npm workspaces or root dependencies.
+- **Frontend Foundation Layer:** [`frontend/`](../frontend/package.json) uses independent ES Module dependencies (`react@19.3.1`, `vite@8.4.4`, `tailwindcss@4.3.5`), environment validation ([`frontend/src/config/env.js`](../frontend/src/config/env.js)), and a native Fetch API client ([`frontend/src/services/systemApi.js`](../frontend/src/services/systemApi.js)). See [`docs/frontend-setup.md`](frontend-setup.md) for the frontend module map.
 
 ---
 
