@@ -13,13 +13,14 @@ Week 1 repository initialization, backend API skeleton, health/readiness endpoin
 - **Phase 7 (Environment Configuration & Validation):** Completed and verified
 - **Phase 8 (CORS Configuration and API Security):** Completed and verified
 - **Phase 9 (ESLint & Security Linting):** Completed and verified
-- **Phase 10+ (Docker Development Setup, Automated Testing):** Pending
+- **Phase 10 (Docker Development Setup):** Pending Docker Desktop installation & frontend framework confirmation
+- **Phase 11 (Unit Testing and Quality Assurance):** Completed and verified
 
 > Frontend UI development is intentionally excluded during Week 1 setup and will be handled separately using GitHub Copilot after framework initialization.
 
-## Phase 9 Objective
+## Phase 11 Objective
 
-Establish strict ESLint 9 Flat Config JavaScript and static security linting ([`backend/eslint.config.js`](backend/eslint.config.js)) using `@eslint/js`, `eslint-plugin-security`, and `globals`, resolving all code-quality and security lint findings (`0` errors, `0` warnings under `--max-warnings 0`) while preserving all backend APIs and security protections.
+Establish a permanent, deterministic automated testing and code coverage suite using Vitest (`5.1.2`), Supertest (`7.3.2`), and `@vitest/coverage-v8` (`5.1.2`) covering core utilities, centralized environment validation, mocked Mongoose lifecycle behavior, Express API contracts, CORS policies, Helmet security headers, and error handling—completely independent of the live `boardlink` database.
 
 ## Technology Stack & Installed Versions
 
@@ -38,6 +39,9 @@ Verified on **Node.js `v24.14.1`**, **npm `11.11.0`**, and **MongoDB Server `8.3
 - `@eslint/js`: `9.39.5`
 - `eslint-plugin-security`: `4.2.1`
 - `globals`: `17.15.0`
+- `vitest`: `5.1.2`
+- `supertest`: `7.3.2`
+- `@vitest/coverage-v8`: `5.1.2`
 
 ### Local Database Prerequisite
 - **MongoDB Community Server:** `8.3.2` running as Windows service `MongoDB` on `127.0.0.1:27017`
@@ -74,7 +78,12 @@ BoardLink/
 │   │   │   └── databaseReadiness.js       # Pure readyState === 1 evaluation helper
 │   │   ├── app.js                         # Pure Express app config (no listen / no DB)
 │   │   └── server.js                      # Startup sequence, PORT/URI checks, shutdown
+│   ├── tests/
+│   │   ├── setup/test.setup.js            # Test env isolation & mock/spy cleanup
+│   │   ├── unit/                          # Unit tests (config, middleware, utils)
+│   │   └── integration/                   # Supertest API, CORS, Helmet & lifecycle tests
 │   ├── eslint.config.js                   # ESLint 9 Flat Config + eslint-plugin-security
+│   ├── vitest.config.js                   # Vitest + V8 coverage configuration
 │   ├── .env                               # Local environment file (gitignored)
 │   ├── .env.example                       # Tracked backend environment template
 │   ├── package-lock.json
@@ -83,7 +92,8 @@ BoardLink/
 │   ├── api-contracts.md                   # Health/readiness, CORS & error API contracts
 │   ├── api-security.md                    # CORS, Helmet headers & security boundaries
 │   ├── environment-configuration.md       # Environment variable validation & rules
-│   └── security-linting.md                # ESLint Flat Config & security linting guide
+│   ├── security-linting.md                # ESLint Flat Config & security linting guide
+│   └── testing-and-qa.md                  # Vitest, Supertest, coverage & QA guide
 ├── .env.example                           # Root environment variable template
 ├── .gitignore                             # Git ignore rules (.env* ignored, .env.example tracked)
 ├── package.json                           # Root workspace metadata
@@ -132,12 +142,17 @@ Copy `backend/.env.example` to `backend/.env` for local backend execution. `back
 5. Clear timeout and exit `0` (or `1` on shutdown failure).
 *(Note: On Windows, external `childProcess.kill('SIGTERM')` terminates processes via OS `TerminateProcess`; graceful shutdown and duplicate-signal protection were verified via in-process `SIGTERM`/`SIGINT` signal emission.)*
 
-### Startup & Lint Commands
+### Startup, Lint & Testing Commands
 - **Default Backend Port:** `5000` (`http://localhost:5000`)
 - **Development Mode (Nodemon):** `npm --prefix backend run dev`
 - **Standard Start:** `npm --prefix backend run start`
 - **Strict Lint Check:** `npm --prefix backend run lint` (`eslint . --max-warnings 0`)
 - **Lint Auto-Fix:** `npm --prefix backend run lint:fix` (`eslint . --fix --max-warnings 0`)
+- **Run All Tests:** `npm --prefix backend test` (`vitest run`)
+- **Run Unit Tests:** `npm --prefix backend run test:unit` (`vitest run tests/unit`)
+- **Run Integration Tests:** `npm --prefix backend run test:integration` (`vitest run tests/integration`)
+- **Run Coverage Suite:** `npm --prefix backend run test:coverage` (`vitest run --coverage`)
+- **Watch Mode:** `npm --prefix backend run test:watch` (`vitest`)
 
 ## Phase 5 & Phase 6 API Documentation
 
@@ -169,6 +184,16 @@ See [`docs/api-security.md`](docs/api-security.md) for full details and frontend
   - **Production (`nodeEnv === 'production'`):** Preserves full Helmet v9 defaults including `Strict-Transport-Security: max-age=31536000; includeSubDomains` and CSP `upgrade-insecure-requests`.
 
 ## Verification & Security Audit Status
+
+### Phase 11 Automated Testing, Coverage & QA Results
+See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for architecture, mocking strategy, and limitations.
+- **Unit Tests (`npm --prefix backend run test:unit`):** `6` files, **`98` passed**, `0` failed, `0` skipped (`2.40s`).
+- **Integration Tests (`npm --prefix backend run test:integration`):** `7` files, **`39` passed**, `0` failed, `0` skipped (`15.41s`).
+- **Full Suite Repeatability (`npm --prefix backend test` & `test:coverage`):** Both runs passed **`13/13` files, `137/137` tests** (`0` failed, `0` skipped).
+- **V8 Code Coverage:** Statements **`94.07%`**, Branches **`86.09%`**, Functions **`96.29%`**, Lines **`94.03%`** (all thresholds met).
+- **Negative Runner Check:** Deliberate failing temporary fixture exited `1` (`1 failed`, `313ms`) and was removed.
+- **Strict ESLint (`npm --prefix backend run lint`):** Exit `0`, `0` errors, `0` warnings.
+- **Separate Live MongoDB Smoke Check (`npm --prefix backend run dev` + `curl.exe -i`):** Startup logs verified, `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`, `database: "connected"`), `/api/unknown` (`404`), approved origin (`200`), rejected origin (`403`), approved preflight (`204`), `boardlink` `collections: []`, port `5000` free.
 
 ### Phase 9 ESLint, Security Rules & Regression Results
 - **Flat Config & Rules ([`backend/eslint.config.js`](backend/eslint.config.js)):** `@eslint/js` recommended + `eqeqeq`, `no-var`, `prefer-const`, `no-eval`, `no-implied-eval`, `no-new-func`, underscore-aware `no-unused-vars`, and all `15` `eslint-plugin-security` `recommended` rules (`--print-config` verified).
@@ -207,7 +232,7 @@ See [`docs/api-security.md`](docs/api-security.md) for full details and frontend
 
 1. **Frontend Framework Confirmation (Phase 3 Blocker):** Awaiting mentor confirmation on `"React JS 14"` before initializing frontend framework and Tailwind CSS.
 2. **Docker Desktop (Phase 10 Blocker):** Docker Desktop and Docker Compose are not yet installed on this machine; Docker connectivity is not yet verified.
-3. **Pending Backend & Infra Phases:** Phase 10 Docker files/runtime (blocked by missing Docker Desktop) and Phase 11 formal Vitest + Supertest automated test suite. *(Static linting and CORS/Helmet do not replace authentication, authorization, runtime security testing, or TLS termination.)*
+3. **Pending Phases:** Phase 3 (frontend framework confirmation), Phase 10 (Docker development environment & container verification), Phase 12 (root development scripts), and final Week 1 verification/handoff. *(Static linting, automated HTTP tests, and CORS/Helmet do not replace browser UI testing, authentication, authorization, or TLS termination.)*
 
 ## Git Branch Workflow
 
