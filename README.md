@@ -15,12 +15,13 @@ Week 1 repository initialization, backend API skeleton, health/readiness endpoin
 - **Phase 9 (ESLint & Security Linting):** Completed and verified
 - **Phase 10 (Docker Development Setup):** Pending Docker Desktop installation & frontend framework confirmation
 - **Phase 11 (Unit Testing and Quality Assurance):** Completed and verified
+- **Phase 12 (Root Development Scripts & Workflow):** Completed and verified
 
 > Frontend UI development is intentionally excluded during Week 1 setup and will be handled separately using GitHub Copilot after framework initialization.
 
-## Phase 11 Objective
+## Phase 12 Objective
 
-Establish a permanent, deterministic automated testing and code coverage suite using Vitest (`5.1.2`), Supertest (`7.3.2`), and `@vitest/coverage-v8` (`5.1.2`) covering core utilities, centralized environment validation, mocked Mongoose lifecycle behavior, Express API contracts, CORS policies, Helmet security headers, and error handling—completely independent of the live `boardlink` database.
+Provide a centralized, cross-platform developer workflow via root [`package.json`](package.json) npm scripts (`npm --prefix backend ...`) for reproducible dependency installation, backend startup, strict ESLint checking, Vitest unit/integration testing, V8 code coverage, centralized quality gating (`npm run check`), and dependency security audits—without introducing npm workspaces, root dependencies, or conflicting root lockfiles.
 
 ## Technology Stack & Installed Versions
 
@@ -91,12 +92,13 @@ BoardLink/
 ├── docs/
 │   ├── api-contracts.md                   # Health/readiness, CORS & error API contracts
 │   ├── api-security.md                    # CORS, Helmet headers & security boundaries
+│   ├── development-workflow.md            # Root npm scripts, onboarding & troubleshooting
 │   ├── environment-configuration.md       # Environment variable validation & rules
 │   ├── security-linting.md                # ESLint Flat Config & security linting guide
 │   └── testing-and-qa.md                  # Vitest, Supertest, coverage & QA guide
 ├── .env.example                           # Root environment variable template
 ├── .gitignore                             # Git ignore rules (.env* ignored, .env.example tracked)
-├── package.json                           # Root workspace metadata
+├── package.json                           # Root delegating scripts (no workspaces/deps)
 └── README.md                              # Project documentation
 ```
 
@@ -142,17 +144,19 @@ Copy `backend/.env.example` to `backend/.env` for local backend execution. `back
 5. Clear timeout and exit `0` (or `1` on shutdown failure).
 *(Note: On Windows, external `childProcess.kill('SIGTERM')` terminates processes via OS `TerminateProcess`; graceful shutdown and duplicate-signal protection were verified via in-process `SIGTERM`/`SIGINT` signal emission.)*
 
-### Startup, Lint & Testing Commands
+### Root Development, Lint, Testing & Audit Commands
+See [`docs/development-workflow.md`](docs/development-workflow.md) for onboarding steps and troubleshooting. *(Because Phase 3 frontend and Phase 10 Docker are pending, `npm run dev`, `npm start`, `npm test`, and `npm run check` currently operate on the backend only.)*
+
 - **Default Backend Port:** `5000` (`http://localhost:5000`)
-- **Development Mode (Nodemon):** `npm --prefix backend run dev`
-- **Standard Start:** `npm --prefix backend run start`
-- **Strict Lint Check:** `npm --prefix backend run lint` (`eslint . --max-warnings 0`)
-- **Lint Auto-Fix:** `npm --prefix backend run lint:fix` (`eslint . --fix --max-warnings 0`)
-- **Run All Tests:** `npm --prefix backend test` (`vitest run`)
-- **Run Unit Tests:** `npm --prefix backend run test:unit` (`vitest run tests/unit`)
-- **Run Integration Tests:** `npm --prefix backend run test:integration` (`vitest run tests/integration`)
-- **Run Coverage Suite:** `npm --prefix backend run test:coverage` (`vitest run --coverage`)
-- **Watch Mode:** `npm --prefix backend run test:watch` (`vitest`)
+- **Reproducible Install:** `npm run install:backend` (`npm --prefix backend ci`)
+- **Development Mode (Nodemon):** `npm run dev` / `npm run dev:backend`
+- **Standard Start:** `npm start` / `npm run start:backend` *(uses configured environment; does not force `NODE_ENV=production`)*
+- **Strict Lint Check:** `npm run lint` / `npm run lint:backend` (`eslint . --max-warnings 0`)
+- **Lint Auto-Fix:** `npm run lint:fix`
+- **Automated Tests:** `npm test` / `npm run test:backend` (`137` tests), `npm run test:unit` (`98`), `npm run test:integration` (`39`), `npm run test:watch`
+- **Coverage Suite:** `npm run test:coverage` (Statements `94.07%`, Branches `86.09%`, Functions `96.29%`, Lines `94.03%`)
+- **Centralized Quality Gate:** `npm run check` (`npm run lint && npm run test:coverage` — excludes security audit)
+- **Dependency Security Audits:** `npm run audit:production` (`0` vulnerabilities) and `npm run audit:backend` (`2` moderate dev-only advisories)
 
 ## Phase 5 & Phase 6 API Documentation
 
@@ -184,6 +188,14 @@ See [`docs/api-security.md`](docs/api-security.md) for full details and frontend
   - **Production (`nodeEnv === 'production'`):** Preserves full Helmet v9 defaults including `Strict-Transport-Security: max-age=31536000; includeSubDomains` and CSP `upgrade-insecure-requests`.
 
 ## Verification & Security Audit Status
+
+### Phase 12 Root Workflow & Quality Gate Verification
+See [`docs/development-workflow.md`](docs/development-workflow.md) for the complete command reference.
+- **Reproducible Install (`npm run install:backend`):** Installed `273` packages from `backend/package-lock.json` (`exit 0`), zero root `node_modules` or root `package-lock.json` created.
+- **Root Startup Workflows (`npm run dev:backend`, `npm run dev`, `npm run start:backend`, `npm start`):** All four verified live against local MongoDB `8.3.2` (`boardlink`), returning `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`, `database: "connected"`), `/api/unknown` (`404`), approved-origin (`200`), and rejected-origin (`403`), leaving port `5000` free afterwards.
+- **Root Lint, Test, Coverage & Check (`npm run lint`, `lint:backend`, `test:unit`, `test:integration`, `test:backend`, `npm test`, `test:coverage`, `check`, `test:watch`):** All exited `0` (`13` files, `98` unit + `39` integration = `137/137` passed, `0` lint errors/warnings, Statements `94.07%`, Branches `86.09%`, Functions `96.29%`, Lines `94.03%`).
+- **Negative Quality Gates (`npm run check`):** Temporary lint violation aborted before coverage (`exit 1`); temporary failing test failed Vitest (`exit 1`); recovery `npm run check` exited `0`.
+- **Root Audits:** `npm run audit:production` → `0` vulnerabilities (`exit 0`); `npm run audit:backend` → `2` moderate dev-only `minimatch` advisories (`exit 1`).
 
 ### Phase 11 Automated Testing, Coverage & QA Results
 See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for architecture, mocking strategy, and limitations.
@@ -232,7 +244,7 @@ See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for architecture, mocking
 
 1. **Frontend Framework Confirmation (Phase 3 Blocker):** Awaiting mentor confirmation on `"React JS 14"` before initializing frontend framework and Tailwind CSS.
 2. **Docker Desktop (Phase 10 Blocker):** Docker Desktop and Docker Compose are not yet installed on this machine; Docker connectivity is not yet verified.
-3. **Pending Phases:** Phase 3 (frontend framework confirmation), Phase 10 (Docker development environment & container verification), Phase 12 (root development scripts), and final Week 1 verification/handoff. *(Static linting, automated HTTP tests, and CORS/Helmet do not replace browser UI testing, authentication, authorization, or TLS termination.)*
+3. **Pending Phases:** Phase 3 (frontend framework confirmation), Phase 10 (Docker development environment & container verification), Phase 13 (`docs/frontend-handoff.md`), and final Week 1 verification/handoff. *(Static linting, automated HTTP tests, and CORS/Helmet do not replace browser UI testing, authentication, authorization, or TLS termination.)*
 
 ## Git Branch Workflow
 
