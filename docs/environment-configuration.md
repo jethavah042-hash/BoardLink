@@ -20,8 +20,11 @@ If any variable is missing or invalid, startup aborts immediately with exit code
 | --- | --- | --- | --- |
 | `NODE_ENV` | Optional | `development` | Must be `development`, `test`, or `production` (empty string rejected). |
 | `PORT` | Optional | `5000` | Must be a whole integer between `1` and `65535` (empty or non-numeric strings rejected). |
-| `MONGODB_URI` | **Yes** | None | Non-empty `mongodb://` or `mongodb+srv://` URI with a valid non-empty host and no whitespace. |
+| `MONGODB_URI` | **Yes** | None | Non-empty `mongodb://` or `mongodb+srv://` URI validated via linear-time `hasValidMongoAuthority()` (non-empty host, valid `@` userinfo if present, no whitespace). |
 | `CORS_ORIGIN` | **Yes** | None | Non-empty single origin or comma-separated list of exact `http://` or `https://` origins (`parsed.origin === origin`). No wildcards (`*`), paths, queries, or trailing slashes. |
+| `VITE_API_BASE_URL` | Future frontend config | `http://localhost:5000/api` (provisional) | Listed in root `.env.example` as a provisional Vite placeholder; applies only if a compatible Vite frontend is confirmed in Phase 3. |
+
+> **Note:** `localhost:5173` is a provisional frontend development origin pending mentor confirmation of the Phase 3 frontend framework. `backend/src/config/env.js` loads `backend/.env` via `import.meta.url` regardless of working directory while always giving precedence to externally injected `process.env` variables (no physical `.env` file is required when all mandatory variables are injected).
 
 ---
 
@@ -65,9 +68,9 @@ Rejected examples:
 
 ## 5. Local, Docker & Atlas URI Formats
 
-- **Local Development:** `MONGODB_URI=mongodb://127.0.0.1:27017/boardlink`
-- **Future Docker Compose:** `MONGODB_URI=mongodb://mongodb:27017/boardlink` *(Docker Desktop pending)*
-- **Future MongoDB Atlas:** `MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/boardlink` *(placeholder only)*
+- **Local Development:** `MONGODB_URI=mongodb://127.0.0.1:27017/boardlink` *(verified)*
+- **Future Docker Compose (Proposed, Not Yet Verified):** `MONGODB_URI=mongodb://mongodb:27017/boardlink` *(Docker Desktop pending)*
+- **Future MongoDB Atlas (Placeholder Only, Not Tested):** `MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER_HOST/boardlink`
 
 ---
 

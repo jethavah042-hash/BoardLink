@@ -14,6 +14,7 @@ Verifies that the Express HTTP server is running and able to handle requests, in
 
 - **Full URL:** `GET http://localhost:5000/api/health`
 - **Success Status:** `200 OK`
+- **Behavior Notes:** Indicates HTTP API liveness only; it does **not** prove database readiness and does **not** initiate or query MongoDB.
 - **Verified Live Response:**
 ```json
 {
@@ -27,7 +28,7 @@ Verifies that the Express HTTP server is running and able to handle requests, in
 
 ### `GET /api/ready`
 
-Verifies whether the Express application and MongoDB connection are ready to serve traffic by inspecting `mongoose.connection.readyState` via `isDatabaseReady()`.
+Verifies whether the Express application and MongoDB connection are ready to serve traffic by inspecting `mongoose.connection.readyState` via `isDatabaseReady()` (no per-request database query is executed).
 
 - **Full URL:** `GET http://localhost:5000/api/ready`
 - **Response Header:** `Cache-Control: no-store` (prevents browsers, proxies, or CDNs from caching stale readiness status)
@@ -133,3 +134,37 @@ All error and unmatched route responses follow the standard JSON structure (`bac
 - Always handle network errors, `503` responses from `/api/ready`, and note that browsers may block JavaScript access to error response bodies when a request fails a CORS check (`403`).
 - Do not cache `/api/ready` responses on the client; the backend explicitly sends `Cache-Control: no-store`.
 - Frontend code must never store or expose MongoDB credentials.
+
+---
+
+## 7. API Usage Examples
+
+### Windows PowerShell (`curl.exe`)
+```powershell
+# Health & readiness
+curl.exe -i http://localhost:5000/api/health
+curl.exe -i http://localhost:5000/api/ready
+
+# Unknown route (404)
+curl.exe -i http://localhost:5000/api/unknown
+
+# Approved vs rejected CORS origin
+curl.exe -i -H "Origin: http://localhost:5173" http://localhost:5000/api/health
+curl.exe -i -H "Origin: https://unknown.example" http://localhost:5000/api/health
+
+# Approved OPTIONS preflight (204)
+curl.exe -i -X OPTIONS "http://localhost:5000/api/health" -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: Content-Type, Authorization"
+```
+
+### Portable POSIX Shell (`curl`)
+```bash
+curl -i http://localhost:5000/api/health
+curl -i http://localhost:5000/api/ready
+curl -i http://localhost:5000/api/unknown
+curl -i -H "Origin: http://localhost:5173" http://localhost:5000/api/health
+curl -i -H "Origin: https://unknown.example" http://localhost:5000/api/health
+curl -i -X OPTIONS "http://localhost:5000/api/health" \
+  -H "Origin: http://localhost:5173" \
+  -H "Access-Control-Request-Method: GET" \
+  -H "Access-Control-Request-Headers: Content-Type, Authorization"
+```

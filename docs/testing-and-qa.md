@@ -110,7 +110,26 @@ V8 coverage measures all files matching `src/**/*.js` (excluding `node_modules/*
 | Functions | `85%` | `96.29%` (`52/54`) | Passed |
 | Lines | `85%` | `94.03%` (`284/302`) | Passed |
 
-*Note on uncovered lines:* `server.js` (`78.12%` lines, `26.31%` branches) executes several fail-fast paths in isolated subprocesses (which V8 in-process coverage does not instrument) alongside the 10-second force-exit timer fallback.
+*Note on uncovered paths:* `server.js` (`78.12%` lines, `26.31%` branches) executes fail-fast startup paths in isolated subprocesses (not instrumented by in-process V8 coverage) alongside the 10-second force-exit timer fallback; `db.js` (`93.33%` lines, `77.27%` branches), `cors.js` (`97.43%` lines), `error.middleware.js` (`87.5%` branches), and `app.js` (`66.66%` branches) have minor defensive/fallback branches uncovered.
+
+### Automated Test Suite Breakdown (`13` Files, `137` Tests)
+
+| Test Suite | Category | Test File | Passed |
+| --- | --- | --- | ---: |
+| Environment configuration | Unit | `tests/unit/config/env.test.js` | 52 |
+| API response utilities | Unit | `tests/unit/utils/apiResponse.test.js` | 5 |
+| Database readiness | Unit | `tests/unit/utils/databaseReadiness.test.js` | 9 |
+| CORS configuration | Unit | `tests/unit/config/cors.test.js` | 17 |
+| MongoDB lifecycle (mocked) | Unit | `tests/unit/config/db.test.js` | 7 |
+| Error middleware | Unit | `tests/unit/middleware/error.middleware.test.js` | 8 |
+| Health API | Integration | `tests/integration/health.api.test.js` | 3 |
+| Readiness API (mocked state) | Integration | `tests/integration/readiness.api.test.js` | 6 |
+| CORS API | Integration | `tests/integration/cors.api.test.js` | 15 |
+| Helmet security headers | Integration | `tests/integration/security.api.test.js` | 2 |
+| API errors | Integration | `tests/integration/errors.api.test.js` | 5 |
+| App factory (`createApp`) | Integration | `tests/integration/app.factory.test.js` | 3 |
+| Server lifecycle (subprocess + mocked) | Integration | `tests/integration/server.lifecycle.test.js` | 5 |
+| **Total** | **6 Unit + 7 Integration** | **13 Files** | **137** |
 
 ---
 
@@ -121,6 +140,8 @@ V8 coverage measures all files matching `src/**/*.js` (excluding `node_modules/*
 - **Repeatability Run 1 (`npm --prefix backend test`):** `13` files, `137` passed, `0` failed, `0` skipped (`12.52s`, exit `0`)
 - **Repeatability Run 2 (`npm --prefix backend run test:coverage`):** `13` files, `137` passed, `0` failed, `0` skipped (`14.12s`, exit `0`)
 - **Negative Test Runner Check:** Deliberately failing temporary fixture exited `1` (`1 failed`, `313ms`) and was deleted before final verification.
+- **Negative Lint & Centralized Quality Gate Checks (`npm run check`):** A temporary lint error halted `npm run check` before coverage (`exit 1`); a temporary failing test passed ESLint and failed Vitest (`exit 1`); recovery `npm run check` passed (`exit 0`).
+- **Windows Signal Handling Limitation:** On Windows, external process termination (`taskkill` / `childProcess.kill('SIGTERM')`) bypasses POSIX signal handlers; `server.lifecycle.test.js` verifies idempotent `SIGINT`/`SIGTERM` shutdown via in-process signal emission.
 - **Strict ESLint (`npm --prefix backend run lint`):** Exit `0`, `0` errors, `0` warnings. *(Includes 1 narrowly scoped `eslint-disable-next-line security/detect-non-literal-fs-filename` in `env.test.js` for writing an isolated temp `.env` inside `os.tmpdir()`.)*
 
 ### Separate Live MongoDB Smoke Verification

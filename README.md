@@ -1,256 +1,218 @@
 # BoardLink
 
-Week 1 repository initialization, backend API skeleton, health/readiness endpoints, MongoDB connectivity, and development infrastructure for the **BoardLink** project.
+Week 1 MERN stack repository initialization, Express.js API foundation, MongoDB connectivity, security configuration, linting, automated testing, and developer workflow infrastructure for **BoardLink**.
 
-## Current Status
+---
 
-- **Phase 1 (Workspace Inspection):** Completed
-- **Phase 2 (Repository Initialization):** Completed
-- **Phase 3 (Frontend Initialization):** Pending mentor confirmation of the frontend framework version (`React JS 14` ambiguity)
-- **Phase 4 (Express API Skeleton):** Completed and verified
-- **Phase 5 (Health and Readiness APIs):** Completed and verified
-- **Phase 6 (MongoDB Connection):** Completed and verified
-- **Phase 7 (Environment Configuration & Validation):** Completed and verified
-- **Phase 8 (CORS Configuration and API Security):** Completed and verified
-- **Phase 9 (ESLint & Security Linting):** Completed and verified
-- **Phase 10 (Docker Development Setup):** Pending Docker Desktop installation & frontend framework confirmation
-- **Phase 11 (Unit Testing and Quality Assurance):** Completed and verified
-- **Phase 12 (Root Development Scripts & Workflow):** Completed and verified
+## Project Overview
 
-> Frontend UI development is intentionally excluded during Week 1 setup and will be handled separately using GitHub Copilot after framework initialization.
+This repository establishes the **Week 1 development foundation** for BoardLink. The currently implemented scope covers:
 
-## Phase 12 Objective
+- Repository initialization and `main` / `develop` branch workflow
+- Modular Express.js ES Module API skeleton (`createApp` factory + `server.js` lifecycle)
+- MongoDB connectivity via Mongoose (`boardlink` database) with fail-fast startup and graceful shutdown
+- Centralized environment configuration and validation (`NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`)
+- Environment-driven CORS allowlist and Helmet HTTP security headers
+- Strict ESLint 9 Flat Config + `eslint-plugin-security` static analysis
+- Vitest + Supertest automated unit/integration testing and V8 code coverage
+- Root delegating npm scripts for reproducible installation, execution, and quality checks
 
-Provide a centralized, cross-platform developer workflow via root [`package.json`](package.json) npm scripts (`npm --prefix backend ...`) for reproducible dependency installation, backend startup, strict ESLint checking, Vitest unit/integration testing, V8 code coverage, centralized quality gating (`npm run check`), and dependency security audits—without introducing npm workspaces, root dependencies, or conflicting root lockfiles.
+> Frontend UI development is intentionally excluded from backend setup and will be implemented separately using GitHub Copilot after frontend framework confirmation.
 
-## Technology Stack & Installed Versions
+---
 
-Verified on **Node.js `v24.14.1`**, **npm `11.11.0`**, and **MongoDB Server `8.3.2`** (`backend/package.json` & `backend/package-lock.json`, independent backend package):
+## Current Project Status
 
-### Backend Dependencies
-- `express`: `5.3.0`
-- `mongoose`: `9.13.5`
-- `dotenv`: `18.0.10`
-- `cors`: `2.8.6`
-- `helmet`: `9.0.0`
+| Area | Status | Details |
+| --- | --- | --- |
+| Backend Foundation & API | **Completed locally** | Express skeleton, `/api/health`, `/api/ready`, MongoDB connection, env validation, CORS & Helmet |
+| Security Linting & Automated QA | **Completed locally** | `0` ESLint errors/warnings (`15` security rules); `137/137` Vitest/Supertest tests; V8 thresholds met |
+| Root Developer Workflow | **Completed locally** | `17` delegating scripts in root [`package.json`](package.json) (backend-only scope) |
+| Frontend Framework & UI | **Blocked / Pending** | Original requirement states `React JS 14`; awaiting mentor clarification before Phase 3 & Copilot UI |
+| Docker Development Setup | **Blocked / Pending** | Docker Desktop & Docker Compose not yet installed on the development machine (Phase 10) |
+| GitHub Push & Pull Request #1 | **Pending** | All work committed locally on `develop`; remote push and PR #1 held until UI & final QA |
 
-### Backend DevDependencies
-- `nodemon`: `3.1.14`
-- `eslint`: `9.39.5` *(note: npm emits an end-of-support deprecation warning for `eslint@9.39.5`)*
-- `@eslint/js`: `9.39.5`
-- `eslint-plugin-security`: `4.2.1`
-- `globals`: `17.15.0`
-- `vitest`: `5.1.2`
-- `supertest`: `7.3.2`
-- `@vitest/coverage-v8`: `5.1.2`
+See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker.
 
-### Local Database Prerequisite
-- **MongoDB Community Server:** `8.3.2` running as Windows service `MongoDB` on `127.0.0.1:27017`
-- **MongoDB Shell:** `E:\Mongodb\mongosh\mongosh.exe`
-- **Development Database:** `boardlink` (`0` collections created during Week 1)
+---
 
-### Frontend
-- Pending mentor confirmation (`React JS 14` requirement vs. React 19 + Vite + Tailwind CSS or Next.js 14)
+## Technology Stack
 
-## Repository & Backend Folder Structure
+| Component | Package / Technology | Version / Status |
+| --- | --- | --- |
+| Runtime | Node.js | `>=20.0.0` required (tested on `v24.14.1`) |
+| Package Manager | npm | `>=10.0.0` required (tested on `11.11.0`) |
+| Web Framework | Express.js (`express`) | `5.3.0` |
+| Database & ODM | MongoDB / Mongoose (`mongoose`) | MongoDB `8.3.2` / `mongoose@9.13.5` |
+| Environment Config | `dotenv` + custom validator | `18.0.10` |
+| CORS & Security Headers | `cors` / `helmet` | `2.8.6` / `9.0.0` |
+| Dev Auto-Reload | `nodemon` | `3.1.14` (devDependency) |
+| Linting & Security | `eslint`, `@eslint/js`, `eslint-plugin-security`, `globals` | `9.39.5` / `9.39.5` / `4.2.1` / `17.15.0` |
+| Testing & Coverage | `vitest`, `supertest`, `@vitest/coverage-v8` | `5.1.2` / `7.3.2` / `5.1.2` |
+| Version Control | Git | `2.53.0.windows.2` (`main` & `develop` local branches) |
+| Frontend Framework | React (`React JS 14` requirement) & Tailwind CSS | **Pending** mentor confirmation (Phase 3) |
+| Containers | Docker & Docker Compose | **Pending** Docker Desktop installation (Phase 10) |
+
+---
+
+## Repository Structure
+
+Tracked files and main directories (excluding `node_modules/`, actual `.env*` files, `coverage/`, and `.git/`):
 
 ```text
 BoardLink/
-├── frontend/                              # Frontend workspace (pending Phase 3 initialization)
 ├── backend/
 │   ├── src/
 │   │   ├── config/
-│   │   │   ├── cors.js                    # Environment-driven CORS allowlist & preflight config
-│   │   │   ├── db.js                      # Mongoose connectDB / disconnectDB & lifecycle events
-│   │   │   └── env.js                     # Centralized dotenv loading & env validation
+│   │   │   ├── cors.js                  # Environment-driven CORS allowlist & preflight options
+│   │   │   ├── db.js                    # Mongoose connectDB / disconnectDB & lifecycle listeners
+│   │   │   └── env.js                   # Centralized dotenv loading & env validation
 │   │   ├── controllers/
-│   │   │   └── health.controller.js       # GET /api/health and /api/ready handlers
+│   │   │   └── health.controller.js     # GET /api/health and GET /api/ready handlers
 │   │   ├── middleware/
-│   │   │   ├── error.middleware.js        # Centralized 4-arg Express error handler (incl. 403 CORS)
-│   │   │   ├── notFound.middleware.js     # Unmatched route 404 JSON handler
-│   │   │   └── security.middleware.js     # Environment-aware Helmet v9 security headers
-│   │   ├── models/                        # Reserved (empty during Week 1)
+│   │   │   ├── error.middleware.js      # Centralized 4-arg error handler (400/403/413/500)
+│   │   │   ├── notFound.middleware.js   # HTTP 404 handler for unmatched routes
+│   │   │   └── security.middleware.js   # Environment-aware Helmet v9 middleware
+│   │   ├── models/                      # Empty on disk (not tracked by Git; reserved)
 │   │   ├── routes/
-│   │   │   ├── health.routes.js           # Health & readiness route definitions
-│   │   │   └── index.js                   # Centralized API router mounted at /api
-│   │   ├── services/                      # Reserved (empty during Week 1)
+│   │   │   ├── health.routes.js         # /health and /ready route definitions
+│   │   │   └── index.js                 # Centralized /api router
+│   │   ├── services/                    # Empty on disk (not tracked by Git; reserved)
 │   │   ├── utils/
-│   │   │   ├── apiResponse.js             # Standardized sendSuccess / sendError helpers
-│   │   │   └── databaseReadiness.js       # Pure readyState === 1 evaluation helper
-│   │   ├── app.js                         # Pure Express app config (no listen / no DB)
-│   │   └── server.js                      # Startup sequence, PORT/URI checks, shutdown
+│   │   │   ├── apiResponse.js           # Standardized sendSuccess / sendError helpers
+│   │   │   └── databaseReadiness.js     # Pure readyState === 1 evaluation helper
+│   │   ├── app.js                       # Import-safe createApp(config) Express factory
+│   │   └── server.js                    # Startup sequence, DB connect, HTTP listen, shutdown
 │   ├── tests/
-│   │   ├── setup/test.setup.js            # Test env isolation & mock/spy cleanup
-│   │   ├── unit/                          # Unit tests (config, middleware, utils)
-│   │   └── integration/                   # Supertest API, CORS, Helmet & lifecycle tests
-│   ├── eslint.config.js                   # ESLint 9 Flat Config + eslint-plugin-security
-│   ├── vitest.config.js                   # Vitest + V8 coverage configuration
-│   ├── .env                               # Local environment file (gitignored)
-│   ├── .env.example                       # Tracked backend environment template
-│   ├── package-lock.json
-│   └── package.json
-├── docs/
-│   ├── api-contracts.md                   # Health/readiness, CORS & error API contracts
-│   ├── api-security.md                    # CORS, Helmet headers & security boundaries
-│   ├── development-workflow.md            # Root npm scripts, onboarding & troubleshooting
-│   ├── environment-configuration.md       # Environment variable validation & rules
-│   ├── security-linting.md                # ESLint Flat Config & security linting guide
-│   └── testing-and-qa.md                  # Vitest, Supertest, coverage & QA guide
-├── .env.example                           # Root environment variable template
-├── .gitignore                             # Git ignore rules (.env* ignored, .env.example tracked)
-├── package.json                           # Root delegating scripts (no workspaces/deps)
-└── README.md                              # Project documentation
+│   │   ├── setup/test.setup.js          # Test env isolation & mock cleanup
+│   │   ├── unit/                        # 6 unit test suites (98 tests)
+│   │   └── integration/                 # 7 integration test suites (39 tests)
+│   ├── .env.example                     # Tracked backend environment template
+│   ├── eslint.config.js                 # ESLint 9 Flat Config + eslint-plugin-security
+│   ├── vitest.config.js                 # Vitest + V8 coverage configuration
+│   ├── package.json                     # Independent backend manifest (boardlink-backend)
+│   └── package-lock.json                # Locked backend dependency tree
+├── frontend/                            # Empty on disk (not tracked by Git; pending Phase 3)
+├── docs/                                # Architecture, API, security, QA & onboarding guides
+├── .env.example                         # Tracked root environment template
+├── .gitignore                           # Ignores node_modules, .env*, coverage, build, logs
+├── package.json                         # Root delegating npm scripts
+└── README.md                            # Project overview & entry point
 ```
 
-## Environment Configuration & URI Compatibility
+---
 
-See [`docs/environment-configuration.md`](docs/environment-configuration.md) for complete validation rules and multi-origin `CORS_ORIGIN` syntax.
+## Prerequisites
 
-Copy `backend/.env.example` to `backend/.env` for local backend execution. `backend/src/config/env.js` (`getEnvConfig()`) loads `backend/.env` quietly without overriding pre-set process variables and validates all configuration **before** MongoDB connection or HTTP startup:
+- **Node.js:** `>=20.0.0` (tested on `v24.14.1`)
+- **npm:** `>=10.0.0` (tested on `11.11.0`)
+- **Git:** Modern Git CLI (tested on `2.53.0.windows.2`)
+- **MongoDB:** Local MongoDB Community Server or an authorized compatible MongoDB instance running on `127.0.0.1:27017` (tested locally on MongoDB `8.3.2`)
 
-- **`NODE_ENV`:** `development`, `test`, or `production` (defaults to `development` if omitted).
-- **`PORT`:** Integer `1–65535` (defaults to `5000` if omitted).
-- **`MONGODB_URI`:** Required `mongodb://` or `mongodb+srv://` URI (shared validator `validateMongoUri()` reused by `db.js`).
-- **`CORS_ORIGIN`:** Required single or comma-separated exact `http://` / `https://` origins (wildcards `*`, paths, queries, and trailing slashes are rejected).
+---
 
-- **Local Development URI:** `MONGODB_URI=mongodb://127.0.0.1:27017/boardlink`
-- **Future Docker Compose URI:** `MONGODB_URI=mongodb://mongodb:27017/boardlink` *(not yet verified; Docker Desktop pending)*
-- **Future MongoDB Atlas URI Format:** `MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/boardlink` *(placeholder format only; never commit real credentials)*
+## Quick Start
 
-## MongoDB Connection Architecture & Lifecycle
+### Existing Local Workspace (Current Pre-Push Workflow)
+```powershell
+cd BoardLink
+git switch develop
+npm run install:backend
+```
 
-- **`connectDB(uri)` (`backend/src/config/db.js`):**
-  - Validates that `MONGODB_URI` is present, non-empty, and uses a `mongodb://` or `mongodb+srv://` scheme without hardcoding hosts or credentials.
-  - Configures `serverSelectionTimeoutMS: 5000` and `connectTimeoutMS: 10000` (fully supported by Mongoose `9.13.5`, no deprecated options).
-  - Deduplicates concurrent/repeated connection attempts (`readyState === 1` returns the active connection immediately without duplicate logs).
-  - Redacts `mongodb(+srv)://...` URIs from all logged errors and propagates failures cleanly without calling `process.exit()` inside `db.js`.
-- **`disconnectDB()` (`backend/src/config/db.js`):**
-  - Safely handles `readyState === 0` (`alreadyDisconnected: true`) and concurrent disconnect calls; awaits `mongoose.disconnect()` cleanly.
-- **Connection Events:** Registers single-instance listeners on `mongoose.connection` for `connected`, `disconnected`, `reconnected`, and `error`, relying on the MongoDB driver's built-in reconnection handling without uncontrolled retry loops.
-- **Pure App Isolation:** `backend/src/app.js` never connects to MongoDB or calls `app.listen()` on import (`mongoose.connection.readyState === 0`).
+Create `backend/.env` from `backend/.env.example` **only if it does not already exist** (do not overwrite an existing configured `.env` file):
 
-## Backend Startup & Graceful Shutdown Sequence
+```powershell
+if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
+```
 
-### Startup (`backend/src/server.js`)
-1. Load `backend/.env` and validate `NODE_ENV`, `PORT`, `MONGODB_URI`, and `CORS_ORIGIN` via `getEnvConfig()`.
-2. Connect to MongoDB via `await connectDB(envConfig.mongoUri)` (**fail-fast**: if env validation or initial DB connection fails, HTTP server does not start and process exits `1`).
-3. Start HTTP server (`startHttpServer(envConfig.port)`). If HTTP bind fails (e.g., `EADDRINUSE`), `await disconnectDB()` cleans up the database connection before exiting `1`.
+Ensure local MongoDB is running (`Get-Service MongoDB` on Windows), then validate and start the backend:
 
-### Graceful Shutdown (`SIGINT` / `SIGTERM`)
-1. Idempotent `isShuttingDown` guard prevents duplicate shutdown execution.
-2. Arm a `10000 ms` unref'd force-exit timeout guard.
-3. Close the HTTP server (`server.close()`), stopping new connections and allowing active requests to finish.
-4. Close MongoDB cleanly via `await disconnectDB()`.
-5. Clear timeout and exit `0` (or `1` on shutdown failure).
-*(Note: On Windows, external `childProcess.kill('SIGTERM')` terminates processes via OS `TerminateProcess`; graceful shutdown and duplicate-signal protection were verified via in-process `SIGTERM`/`SIGINT` signal emission.)*
+```powershell
+npm run check
+npm run dev
+```
 
-### Root Development, Lint, Testing & Audit Commands
-See [`docs/development-workflow.md`](docs/development-workflow.md) for onboarding steps and troubleshooting. *(Because Phase 3 frontend and Phase 10 Docker are pending, `npm run dev`, `npm start`, `npm test`, and `npm run check` currently operate on the backend only.)*
+### Future GitHub Clone Workflow (Applicable After Authorized Initial Push)
+```powershell
+git clone https://github.com/jethavah042-hash/BoardLink.git
+cd BoardLink
+git switch develop
+npm run install:backend
+```
 
-- **Default Backend Port:** `5000` (`http://localhost:5000`)
-- **Reproducible Install:** `npm run install:backend` (`npm --prefix backend ci`)
-- **Development Mode (Nodemon):** `npm run dev` / `npm run dev:backend`
-- **Standard Start:** `npm start` / `npm run start:backend` *(uses configured environment; does not force `NODE_ENV=production`)*
-- **Strict Lint Check:** `npm run lint` / `npm run lint:backend` (`eslint . --max-warnings 0`)
-- **Lint Auto-Fix:** `npm run lint:fix`
-- **Automated Tests:** `npm test` / `npm run test:backend` (`137` tests), `npm run test:unit` (`98`), `npm run test:integration` (`39`), `npm run test:watch`
-- **Coverage Suite:** `npm run test:coverage` (Statements `94.07%`, Branches `86.09%`, Functions `96.29%`, Lines `94.03%`)
-- **Centralized Quality Gate:** `npm run check` (`npm run lint && npm run test:coverage` — excludes security audit)
-- **Dependency Security Audits:** `npm run audit:production` (`0` vulnerabilities) and `npm run audit:backend` (`2` moderate dev-only advisories)
+---
 
-## Phase 5 & Phase 6 API Documentation
+## API Endpoints
 
-See [`docs/api-contracts.md`](docs/api-contracts.md) for full contracts and frontend integration guidance:
+Base URL (local development): `http://localhost:5000/api`
 
-- **`GET /api/health`** → `200 OK`: `{"success":true,"message":"BoardLink API is running","status":"healthy"}`
-- **`GET /api/ready`** (`Cache-Control: no-store`):
-  - Connected (`readyState === 1`): `200 OK` → `{"success":true,"status":"ready","database":"connected"}`
-  - Unavailable (`readyState !== 1`): `503 Service Unavailable` → `{"success":false,"status":"not_ready","database":"disconnected"}`
+| Method | Endpoint | Purpose | Success / Error Codes |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Express HTTP API liveness check | `200 OK` |
+| `GET` | `/api/ready` | Dynamic MongoDB readiness (`Cache-Control: no-store`) | `200 OK` / `503 Service Unavailable` |
 
-## API Security & Middleware Architecture
+See [`docs/api-contracts.md`](docs/api-contracts.md) for exact JSON schemas, state mappings, CORS behavior, error contracts, and `curl` examples.
 
-See [`docs/api-security.md`](docs/api-security.md) for full details and frontend handoff security notes.
+---
 
-- **Middleware Execution Order (`createApp({ corsOrigins, nodeEnv })`):**
-  1. `express()` & `app.disable('x-powered-by')`
-  2. `createSecurityMiddleware({ nodeEnv })` (Helmet v9)
-  3. `cors(createCorsOptions(corsOrigins))` (Express 5-compatible CORS & `OPTIONS` preflight before routes/404)
-  4. `express.json({ limit: '100kb' })` & `express.urlencoded({ extended: true, limit: '100kb' })`
-  5. `/api` routes → `notFoundMiddleware` (`404`) → `errorMiddleware` (`403` / `400` / `413` / `500`)
-- **CORS Policy (`cors.js`):**
-  - Exact matching against comma-separated `CORS_ORIGIN` values (multi-origin supported; no wildcards, substring/suffix matching, or allowlist mutation).
-  - **Approved Origin:** Returns `Access-Control-Allow-Origin: <origin>` and `Vary: Origin`.
-  - **Rejected Origin (including `null`, unknown domains, wrong ports, malformed values):** Throws `CorsPolicyError` (`CORS_ORIGIN_NOT_ALLOWED`) → HTTP `403` `{"success":false,"message":"Origin not allowed by CORS policy"}` with no `Access-Control-Allow-Origin`, no allowlist exposure, and no stack trace.
-  - **No-Origin Requests (`curl`, Postman, health checks):** Allowed without emitting wildcard `Access-Control-Allow-Origin`.
-  - **Methods & Headers:** `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` and `Content-Type, Authorization`; `credentials: false`; `OPTIONS` preflight returns `204` with `Access-Control-Max-Age: 600`.
-- **Helmet Security (`security.middleware.js`):**
-  - **Development (`nodeEnv !== 'production'`):** Disables `Strict-Transport-Security` and CSP `upgrade-insecure-requests` so plain local HTTP (`localhost`) is not forced to HTTPS while retaining `CSP`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, and `Cross-Origin-Resource-Policy: same-origin`.
-  - **Production (`nodeEnv === 'production'`):** Preserves full Helmet v9 defaults including `Strict-Transport-Security: max-age=31536000; includeSubDomains` and CSP `upgrade-insecure-requests`.
+## Development Commands
 
-## Verification & Security Audit Status
+All commands run from the repository root (`package.json`) and currently operate on the **backend** only:
 
-### Phase 12 Root Workflow & Quality Gate Verification
-See [`docs/development-workflow.md`](docs/development-workflow.md) for the complete command reference.
-- **Reproducible Install (`npm run install:backend`):** Installed `273` packages from `backend/package-lock.json` (`exit 0`), zero root `node_modules` or root `package-lock.json` created.
-- **Root Startup Workflows (`npm run dev:backend`, `npm run dev`, `npm run start:backend`, `npm start`):** All four verified live against local MongoDB `8.3.2` (`boardlink`), returning `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`, `database: "connected"`), `/api/unknown` (`404`), approved-origin (`200`), and rejected-origin (`403`), leaving port `5000` free afterwards.
-- **Root Lint, Test, Coverage & Check (`npm run lint`, `lint:backend`, `test:unit`, `test:integration`, `test:backend`, `npm test`, `test:coverage`, `check`, `test:watch`):** All exited `0` (`13` files, `98` unit + `39` integration = `137/137` passed, `0` lint errors/warnings, Statements `94.07%`, Branches `86.09%`, Functions `96.29%`, Lines `94.03%`).
-- **Negative Quality Gates (`npm run check`):** Temporary lint violation aborted before coverage (`exit 1`); temporary failing test failed Vitest (`exit 1`); recovery `npm run check` exited `0`.
-- **Root Audits:** `npm run audit:production` → `0` vulnerabilities (`exit 0`); `npm run audit:backend` → `2` moderate dev-only `minimatch` advisories (`exit 1`).
+- **Installation:** `npm run install:backend` (`npm --prefix backend ci`)
+- **Development:** `npm run dev` / `npm run dev:backend` (Nodemon on port `5000`)
+- **Standard Startup:** `npm start` / `npm run start:backend` (`node src/server.js`; uses configured env without forcing `NODE_ENV=production`)
+- **Linting:** `npm run lint`, `npm run lint:backend` (`--max-warnings 0`), `npm run lint:fix`
+- **Testing:** `npm test`, `npm run test:backend`, `npm run test:unit`, `npm run test:integration`, `npm run test:watch`
+- **Coverage:** `npm run test:coverage`
+- **Quality Check:** `npm run check` (`npm run lint && npm run test:coverage`; excludes `audit:backend`)
+- **Security Audits:** `npm run audit:production`, `npm run audit:backend`
 
-### Phase 11 Automated Testing, Coverage & QA Results
-See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for architecture, mocking strategy, and limitations.
-- **Unit Tests (`npm --prefix backend run test:unit`):** `6` files, **`98` passed**, `0` failed, `0` skipped (`2.40s`).
-- **Integration Tests (`npm --prefix backend run test:integration`):** `7` files, **`39` passed**, `0` failed, `0` skipped (`15.41s`).
-- **Full Suite Repeatability (`npm --prefix backend test` & `test:coverage`):** Both runs passed **`13/13` files, `137/137` tests** (`0` failed, `0` skipped).
-- **V8 Code Coverage:** Statements **`94.07%`**, Branches **`86.09%`**, Functions **`96.29%`**, Lines **`94.03%`** (all thresholds met).
-- **Negative Runner Check:** Deliberate failing temporary fixture exited `1` (`1 failed`, `313ms`) and was removed.
-- **Strict ESLint (`npm --prefix backend run lint`):** Exit `0`, `0` errors, `0` warnings.
-- **Separate Live MongoDB Smoke Check (`npm --prefix backend run dev` + `curl.exe -i`):** Startup logs verified, `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`, `database: "connected"`), `/api/unknown` (`404`), approved origin (`200`), rejected origin (`403`), approved preflight (`204`), `boardlink` `collections: []`, port `5000` free.
+See [`docs/development-workflow.md`](docs/development-workflow.md) for full script behavior, prerequisites, and troubleshooting.
 
-### Phase 9 ESLint, Security Rules & Regression Results
-- **Flat Config & Rules ([`backend/eslint.config.js`](backend/eslint.config.js)):** `@eslint/js` recommended + `eqeqeq`, `no-var`, `prefer-const`, `no-eval`, `no-implied-eval`, `no-new-func`, underscore-aware `no-unused-vars`, and all `15` `eslint-plugin-security` `recommended` rules (`--print-config` verified).
-- **Initial Lint Run:** Exit `1` (`14` files inspected, `0` errors, `1` warning: `security/detect-unsafe-regex` at `backend/src/config/env.js:14`). Resolved manually by replacing the backtrack-prone regex with linear-time `hasValidMongoAuthority()`. Zero `eslint-disable` suppressions added.
-- **Final Strict Lint (`npm --prefix backend run lint`):** Exit **`0`** (`14` files inspected, **`0` errors**, **`0` warnings**).
-- **Negative Lint Verification:** All `7/7` isolated `--stdin` fixtures (`no-undef`, `no-unused-vars`, `no-dupe-keys`, `no-unreachable`, `no-eval`/`security/detect-eval-with-expression`, `security/detect-unsafe-regex`, `security/detect-object-injection`) failed strict linting with exit `1`.
-- **Live & Regression Verification:** `6/6` live `curl.exe -i` requests against `npm --prefix backend run dev` (`200` health, `200` ready, `404` unknown, `200` approved origin, `403` rejected origin, `204` preflight) and `16/16` backend regression checks passed (`0` failures, `boardlink` `collections: []`, port `5000` free). *(Formal Vitest + Supertest suite is pending Phase 11.)*
+---
 
-### Phase 8 Security, Live HTTP & Regression Results
-- **Live Server (`npm --prefix backend run dev` + `curl.exe -i`):**
-  - Approved `Origin: http://localhost:5173` on `/api/health` → `200 OK`, `Access-Control-Allow-Origin: http://localhost:5173`, `Vary: Origin`, all dev Helmet headers present, `X-Powered-By` absent.
-  - Approved `Origin: http://localhost:5173` on `/api/ready` → `200 OK`, `Cache-Control: no-store`, `{"success":true,"status":"ready","database":"connected"}`.
-  - Rejected `Origin: https://unknown.example` on `/api/health` → `403 Forbidden`, `{"success":false,"message":"Origin not allowed by CORS policy"}`, no `Access-Control-Allow-Origin`.
-  - No-Origin on `/api/health` → `200 OK`, no `Access-Control-Allow-Origin`.
-  - Approved `OPTIONS /api/health` preflight → `204 No Content`, `Access-Control-Allow-Methods: GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS`, `Access-Control-Allow-Headers: Content-Type,Authorization`, `Access-Control-Max-Age: 600`.
-  - Rejected `OPTIONS /api/health` preflight → `403 Forbidden`, no `Access-Control-Allow-Origin`.
-- **Isolated Security & Regression Checks (`32/32` checks + `12/12` targeted Phase 7 checks passed after resolving `p.on('close')` stdio timing on port-conflict check):** Multi-origin & HTTPS allowlists, all 9 rejected-origin categories, unsupported preflight methods/headers not granted, Helmet headers across 7 response types (`200`, `503`, `404`, `403`, `400`, `413`, `204`), isolated production HSTS + CSP check, non-CORS 500 error isolation, fail-fast startup, port-conflict DB cleanup, and simulated in-process `SIGTERM`/`SIGINT` graceful shutdown. *(HTTP-level verification only; browser & Vitest suite pending.)*
+## Testing and Quality
 
-### Phase 7 Validation, Fail-Fast & Regression Results
-- **Isolated Verification Suite (`34/34` checks passed, `0` failed):** Pure `app.js`/`env.js` imports, single and comma-separated `CORS_ORIGIN` normalization/deduplication, optional defaults, Atlas `mongodb+srv://` URI format, missing/empty/malformed `MONGODB_URI` & `CORS_ORIGIN`, wildcard/trailing-slash/path/credential/invalid-scheme `CORS_ORIGIN` rejection, invalid `NODE_ENV` & `PORT`, multi-error aggregation, zero secret leakage in error messages, server fail-fast abort before MongoDB connection on invalid env, live `npm --prefix backend run dev` with multi-origin `CORS_ORIGIN`, `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`), `404`/`400`/`413`, and graceful shutdown (`exit 0`). *(Formal Vitest + Supertest suite is pending Phase 11.)*
+- **Automated Suite (`npm test`):** `13` files (`6` unit, `7` integration), **`137` passed**, `0` failed, `0` skipped.
+- **V8 Coverage (`npm run test:coverage`):** Statements **`94.07%`** (≥85%), Branches **`86.09%`** (≥80%), Functions **`96.29%`** (≥85%), Lines **`94.03%`** (≥85%).
+- **Strict ESLint (`npm run lint`):** Exit `0`, `0` errors, `0` warnings (`15` `eslint-plugin-security` rules active).
+- **Database Mocking vs. Live Checks:** Default automated tests isolate Mongoose with mocks (`db.test.js`, `readiness.api.test.js`) and never modify `boardlink`; live MongoDB (`8.3.2`) connectivity is verified separately via smoke checks (`npm run dev` + `curl.exe -i`).
 
-### Phase 6 Integration Summary (Previously Verified)
-- **Local MongoDB Ping:** `{"ping":{"ok":1},"version":"8.3.2","db":"boardlink"}` (`0` collections created).
-- **Live Server (`npm --prefix backend run dev` + `curl.exe -i`):**
-  - Startup logs: `MongoDB connected successfully` / `Database: boardlink` / `BoardLink API server running on http://localhost:5000` / `Environment: development`
-  - `GET /api/health` → `200 OK` (`X-Powered-By` absent)
-  - `GET /api/ready` → `200 OK`, `Cache-Control: no-store`, `{"success":true,"status":"ready","database":"connected"}`
-  - `GET /api/unknown` → `404 Not Found` (`{"success":false,"message":"Route not found"}`)
-- **Isolated Verification Suite (`26/26` checks passed, `0` failed):** Missing/empty/invalid `MONGODB_URI`, unreachable endpoint (`127.0.0.1:59999`, ~`5020ms` timeout), credential redaction, repeated `connectDB`/`disconnectDB`, all readiness states (`0`, `1`, `2`, `3`, `99`), port conflict cleanup after DB connect (`exit 1` + `MongoDB disconnected`), in-process `SIGTERM`+`SIGINT` graceful shutdown (`exit 0`, single execution), root-directory startup, `404`/`400`/`413` responses, and production error sanitization. *(Formal Vitest + Supertest suite is pending Phase 11.)*
+See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for detailed test matrices and coverage breakdowns.
 
-### Dependency Security Audit (`npm audit`)
-- **Production (`npm --prefix backend audit --omit=dev`):** `0 vulnerabilities`
-- **All (`npm --prefix backend audit`):** `2 moderate severity vulnerabilities` in dev-only transitive `minimatch@10.2.6` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`) via `nodemon@3.1.14`. `npm audit fix --force` was not executed because it downgrades `nodemon` to `3.1.11`.
+---
 
-## Known Limitations & Pending Work
+## Security
 
-1. **Frontend Framework Confirmation (Phase 3 Blocker):** Awaiting mentor confirmation on `"React JS 14"` before initializing frontend framework and Tailwind CSS.
-2. **Docker Desktop (Phase 10 Blocker):** Docker Desktop and Docker Compose are not yet installed on this machine; Docker connectivity is not yet verified.
-3. **Pending Phases:** Phase 3 (frontend framework confirmation), Phase 10 (Docker development environment & container verification), Phase 13 (`docs/frontend-handoff.md`), and final Week 1 verification/handoff. *(Static linting, automated HTTP tests, and CORS/Helmet do not replace browser UI testing, authentication, authorization, or TLS termination.)*
+- **Environment Protection:** `backend/.env` and `.env*` are ignored by `.gitignore`; `.env.example` templates remain tracked; `env.js` validates all variables pre-startup without echoing secrets.
+- **HTTP & CORS Controls:** Exact `CORS_ORIGIN` allowlist (rejects unapproved origins/wildcards with `403`, allows no-origin requests without wildcard headers, `credentials: false`, `OPTIONS` preflight `204`), Helmet v9 headers (HSTS & CSP `upgrade-insecure-requests` enabled in production, disabled for local HTTP dev), `100kb` body limits, `X-Powered-By` disabled, and production error/URI redaction.
+- **Static Linting & Audits:** `eslint-plugin-security` reports `0` issues; `npm run audit:production` reports **`0` vulnerabilities**; `npm run audit:backend` reports **`2` moderate dev-only advisories** in `minimatch@10.2.6` via `nodemon@3.1.14` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`).
 
-## Git Branch Workflow
+See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.md`](docs/security-linting.md) for full details and security boundaries.
 
-- `main`: Protected baseline branch (`edbde9e`)
-- `develop`: Active development branch for Week 1 setup and PR #1
+---
 
-## Environment Configuration
+## Documentation Index
 
-Copy `backend/.env.example` to `backend/.env` (and root `.env.example` to `.env` when using future Docker workflows). Never commit actual `.env` files or credentials; `.env` files are excluded by `.gitignore`, while `.env.example` templates remain tracked.
+| Document | Purpose |
+| --- | --- |
+| [`docs/architecture.md`](docs/architecture.md) | System architecture, Mermaid flows, request/DB lifecycles & module map |
+| [`docs/api-contracts.md`](docs/api-contracts.md) | `/api/health`, `/api/ready`, CORS, error contracts & `curl` examples |
+| [`docs/environment-configuration.md`](docs/environment-configuration.md) | Env variables, validation rules, defaults & URI formats |
+| [`docs/api-security.md`](docs/api-security.md) | CORS policy, Helmet headers, audit findings & security limitations |
+| [`docs/security-linting.md`](docs/security-linting.md) | ESLint 9 Flat Config, `eslint-plugin-security` rules & lint workflow |
+| [`docs/testing-and-qa.md`](docs/testing-and-qa.md) | Vitest, Supertest, V8 coverage thresholds & QA verification results |
+| [`docs/development-workflow.md`](docs/development-workflow.md) | Root npm scripts reference, onboarding flow & troubleshooting |
+| [`docs/developer-onboarding.md`](docs/developer-onboarding.md) | Step-by-step setup, MongoDB checks, Git workflow & troubleshooting table |
+| [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | **Draft** integration contract & safety boundaries for GitHub Copilot |
+| [`docs/week-1-status.md`](docs/week-1-status.md) | Original Week 1 traceability matrix, 15-phase progress & blockers |
+
+---
+
+## Known Limitations
+
+1. **Frontend Framework & UI Pending (Phase 3):** Awaiting mentor confirmation on `React JS 14`; `frontend/` is empty.
+2. **Docker Runtime Pending (Phase 10):** Docker Desktop and Docker Compose are not installed on this workstation.
+3. **Platform & Scope Boundaries:** Verified on Windows only (Linux/macOS reviewed by design); browser-level CORS and full-stack integration remain pending; authentication, authorization, RBAC, rate limiting, and TLS termination are outside Week 1 scope.

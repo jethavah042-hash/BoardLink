@@ -16,9 +16,9 @@ BoardLink uses an independent backend package (`boardlink-backend@0.1.0` inside 
 
 ## 2. Prerequisites & Repository Structure
 
-- **Node.js:** `>=20.0.0` (verified on `v24.14.1`)
-- **npm:** `>=10.0.0` (verified on `11.11.0`)
-- **MongoDB Community Server:** `8.3.2` running locally on `127.0.0.1:27017` (`boardlink` database)
+- **Node.js:** `>=20.0.0` (tested on `v24.14.1`)
+- **npm:** `>=10.0.0` (tested on `11.11.0`)
+- **MongoDB Community Server:** Local MongoDB service running on `127.0.0.1:27017` (`boardlink` database, tested on `8.3.2`)
 
 ```text
 BoardLink/
@@ -31,8 +31,8 @@ BoardLink/
 │   ├── .env.example           # Tracked backend env template
 │   ├── package.json
 │   └── package-lock.json
-├── frontend/                  # Reserved (uninitialized; pending Phase 3 confirmation)
-├── docs/                      # API, security, env, linting, QA & workflow docs
+├── frontend/                  # Empty on disk (not tracked by Git; pending Phase 3)
+├── docs/                      # Architecture, API, security, linting, QA, onboarding & workflow docs
 ├── .env.example               # Tracked root env template
 ├── .gitignore                 # Ignores node_modules, .env*, coverage, build, logs
 ├── package.json               # Root delegating scripts (no dependencies, no workspaces)
@@ -43,15 +43,17 @@ BoardLink/
 
 ## 3. New Developer Onboarding Workflow
 
+See [`docs/developer-onboarding.md`](developer-onboarding.md) for full prerequisite checks, MongoDB verification, and Git workflow details.
+
 ```powershell
 # 1. Install exact locked backend dependencies (reproducible npm ci)
 npm run install:backend
 
-# 2. Configure local environment variables (copy template; never commit .env)
-Copy-Item backend\.env.example backend\.env
+# 2. Configure local environment variables (copy template if missing; never overwrite or commit .env)
+if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
 
 # 3. Verify local MongoDB service is running on 127.0.0.1:27017
-Get-Service -Name "*mongo*"
+Get-Service MongoDB
 
 # 4. Run centralized quality gate (strict ESLint + full Vitest suite with coverage)
 npm run check
@@ -66,27 +68,27 @@ Verify running endpoints:
 
 ---
 
-## 4. Root npm Script Reference
+## 4. Root npm Script Reference (`17` Scripts)
 
-| Root Command | Delegates To | Purpose | Current Scope |
-| --- | --- | --- | --- |
-| `npm run install:backend` | `npm --prefix backend ci` | Reproducible install from `backend/package-lock.json` | Backend only |
-| `npm run dev` | `npm run dev:backend` | Development server with Nodemon auto-reload | Backend only |
-| `npm run dev:backend` | `npm --prefix backend run dev` | Explicit backend Nodemon dev server | Backend |
-| `npm start` | `npm run start:backend` | Standard `node src/server.js` startup (uses active env; does not force `NODE_ENV=production`) | Backend only |
-| `npm run start:backend` | `npm --prefix backend run start` | Explicit standard Node.js backend startup | Backend |
-| `npm run lint` | `npm --prefix backend run lint` | Strict ESLint + security check (`--max-warnings 0`) | Backend |
-| `npm run lint:backend` | `npm --prefix backend run lint` | Explicit backend strict lint check | Backend |
-| `npm run lint:fix` | `npm --prefix backend run lint:fix` | Safe ESLint auto-fix (`--fix --max-warnings 0`) | Backend |
-| `npm test` | `npm --prefix backend test` | Run complete Vitest suite once (`137` tests) | Backend only |
-| `npm run test:backend` | `npm --prefix backend test` | Explicit backend Vitest suite | Backend |
-| `npm run test:unit` | `npm --prefix backend run test:unit` | Run unit tests (`6` files, `98` tests) | Backend |
-| `npm run test:integration` | `npm --prefix backend run test:integration` | Run Supertest/lifecycle integration tests (`7` files, `39` tests) | Backend |
-| `npm run test:watch` | `npm --prefix backend run test:watch` | Interactive Vitest watch mode (requires interactive TTY to quit with `q`) | Backend |
-| `npm run test:coverage` | `npm --prefix backend run test:coverage` | Full suite + V8 coverage (`text`, `html`, `json-summary`, `json`) | Backend |
-| `npm run audit:production` | `npm --prefix backend audit --omit=dev` | Production runtime dependency vulnerability check | Backend |
-| `npm run audit:backend` | `npm --prefix backend audit` | Full production + dev dependency vulnerability audit | Backend |
-| `npm run check` | `npm run lint && npm run test:coverage` | Centralized quality gate (stops on lint error/warning; runs full coverage suite) | Backend only |
+| Root Command | Purpose & Execution Behavior | Prerequisites | Long-Running | MongoDB | Modifies Files | Exit Behavior |
+| --- | --- | --- | --- | --- | --- | --- |
+| `npm run install:backend` | Runs `npm --prefix backend ci` for reproducible locked install | `backend/package-lock.json`, no locks on `backend/node_modules` | No | No | Yes (replaces `backend/node_modules`) | `0` on success; non-zero on error |
+| `npm run dev` | Alias for `npm run dev:backend` (currently backend only) | Installed deps, `backend/.env`, MongoDB running | Yes | Yes | No | Stays running until `Ctrl+C` (`1` on startup fail) |
+| `npm run dev:backend` | Starts backend via Nodemon auto-reload (`nodemon src/server.js`) | Installed deps, `backend/.env`, MongoDB running | Yes | Yes | No | Stays running until `Ctrl+C` (`1` on startup fail) |
+| `npm start` | Alias for `npm run start:backend` (uses active env; does not force `NODE_ENV=production`) | Installed deps, `backend/.env`, MongoDB running | Yes | Yes | No | Stays running until `Ctrl+C` (`1` on startup fail) |
+| `npm run start:backend` | Starts backend directly with `node src/server.js` | Installed deps, `backend/.env`, MongoDB running | Yes | Yes | No | Stays running until `Ctrl+C` (`1` on startup fail) |
+| `npm run lint` | Runs strict ESLint + security lint (`--max-warnings 0`) | Installed devDeps | No | No | No | `0` if 0 errors & 0 warnings; `1` otherwise |
+| `npm run lint:backend` | Explicit backend strict lint alias | Installed devDeps | No | No | No | `0` if 0 errors & 0 warnings; `1` otherwise |
+| `npm run lint:fix` | Applies safe ESLint `--fix` then checks `--max-warnings 0` | Installed devDeps | No | No | Yes (if fixable lint issues exist) | `0` when clean; `1` on remaining issues |
+| `npm test` | Alias for `npm run test:backend` (currently backend tests only) | Installed devDeps | No | No | No | `0` when all `137` tests pass; `1` on failure |
+| `npm run test:backend` | Executes complete Vitest suite once (`vitest run`) | Installed devDeps | No | No | No | `0` when all `137` tests pass; `1` on failure |
+| `npm run test:unit` | Runs 6 isolated unit suites (`98` tests) | Installed devDeps | No | No | No | `0` when all pass; `1` on failure |
+| `npm run test:integration` | Runs 7 Supertest & lifecycle suites (`39` tests) | Installed devDeps | No | No | No | `0` when all pass; `1` on failure |
+| `npm run test:watch` | Launches interactive Vitest watch mode | Installed devDeps, interactive TTY | Yes | No | No | Interactive (`q` or `Ctrl+C` to quit) |
+| `npm run test:coverage` | Runs all 13 suites with V8 coverage & thresholds | Installed devDeps | No | No | Yes (writes `backend/coverage/`) | `0` if tests & thresholds pass; `1` otherwise |
+| `npm run audit:backend` | Runs full `npm --prefix backend audit` (prod + dev) | `backend/package-lock.json`, network | No | No | No | `0` if 0 vulns; currently `1` (2 moderate dev advisories) |
+| `npm run audit:production` | Runs `npm --prefix backend audit --omit=dev` (prod only) | `backend/package-lock.json`, network | No | No | No | `0` (currently 0 prod vulnerabilities); `1` if vulns |
+| `npm run check` | Runs `npm run lint && npm run test:coverage` (excludes audits) | Installed devDeps | No | No | Yes (writes `backend/coverage/`) | `0` if lint, tests, and coverage pass; `1` on first failure |
 
 > **Important Note on `npm run check`:** `npm run check` intentionally excludes `npm run audit:backend` while known development-only `minimatch` advisories remain unresolved, so **`npm run check` passing does not guarantee zero dependency vulnerabilities**. Run `npm run audit:production` and `npm run audit:backend` separately.
 
@@ -119,7 +121,7 @@ Verify running endpoints:
 ## 7. Common Troubleshooting
 
 - **Port `5000` Conflict (`EADDRINUSE`):** Check listening processes (`Get-NetTCPConnection -LocalPort 5000`), stop the conflicting backend instance, or configure another `PORT` in `backend/.env`. Never run `npm run dev` and `npm start` simultaneously on port `5000`.
-- **MongoDB Connection Failure:** Confirm Windows service `MongoDB` is running (`Get-Service -Name "*mongo*"`) and `MONGODB_URI=mongodb://127.0.0.1:27017/boardlink` is set in `backend/.env`.
+- **MongoDB Connection Failure:** Confirm local MongoDB service is running (`Get-Service MongoDB` on Windows) and `MONGODB_URI=mongodb://127.0.0.1:27017/boardlink` is set in `backend/.env`.
 - **Environment Validation Failure:** Verify `NODE_ENV` (`development | test | production`), `PORT` (`1–65535`), `MONGODB_URI`, and exact `CORS_ORIGIN` entries (no `*` or trailing `/`) per [`docs/environment-configuration.md`](environment-configuration.md).
 
 ---

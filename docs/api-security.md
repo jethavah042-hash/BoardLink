@@ -82,18 +82,28 @@ Implemented in `backend/src/middleware/security.middleware.js` (`createSecurityM
 
 ---
 
-## 5. Security Boundaries & Known Limitations
+## 5. Dependency Audit & ESLint Maintenance Status
 
-- **CORS does not authenticate clients:** `Origin` headers are browser-enforced and easily spoofed by non-browser clients; CORS is never a substitute for authentication.
-- **CORS does not replace authorization:** Allowed methods/headers restrict browser preflight permissions, not server-side access control.
-- **Helmet does not make the application completely secure:** Security headers provide defense-in-depth at the HTTP response layer only.
-- **HTTPS/TLS termination is not implemented:** Enabling HSTS headers in production config does not configure TLS certificates or HTTPS termination (handled by reverse proxy/load balancer in deployment).
-- **Static Security Linting Boundary:** Backend source code is checked by ESLint + `eslint-plugin-security` (see [`docs/security-linting.md`](security-linting.md)), which complements—but does not replace—dependency auditing (`npm audit`) and runtime security testing.
-- **Out of Week 1 Scope:** Authentication, JWT, registration/login, RBAC, rate limiting, and CSRF middleware are intentionally excluded during Week 1.
+- **Production Audit (`npm run audit:production`):** `0` vulnerabilities (exit `0`).
+- **Full Development Audit (`npm run audit:backend`):** `2` moderate severity vulnerabilities (exit `1`) affecting dev-only transitive `minimatch@10.2.6` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`) via `nodemon@3.1.14`.
+  - *Remediation Status:* `npm audit fix --force` downgrades `nodemon` to `3.1.11` (breaking change) and was not executed without explicit approval. Development advisories are tracked as unresolved risks rather than dismissed as harmless.
+- **ESLint Maintenance Status:** `eslint@9.39.5` is the final `9.x` `maintenance` release (npm emits a support-deprecation warning; `eslint@10.17.0` major upgrade is deferred pending compatibility review).
 
 ---
 
-## 6. Frontend Integration Handoff Notes (For GitHub Copilot)
+## 6. Security Boundaries & Known Limitations
+
+- **BoardLink is not production-ready or fully secure.** The implemented controls establish a Week 1 development security baseline only.
+- **CORS does not authenticate clients:** `Origin` headers are browser-enforced and easily spoofed by non-browser clients; CORS is never a substitute for authentication.
+- **CORS does not replace authorization:** Allowed methods/headers restrict browser preflight permissions, not server-side access control.
+- **Helmet does not make the application completely secure:** Security headers provide defense-in-depth at the HTTP response layer only (`100kb` request body limits and error/URI sanitization complement this layer).
+- **HTTPS/TLS termination is not implemented:** Enabling HSTS headers in production config does not configure TLS certificates or HTTPS termination (handled by reverse proxy/load balancer in deployment).
+- **Static Security Linting Boundary:** Backend source code is checked by ESLint + `eslint-plugin-security` (see [`docs/security-linting.md`](security-linting.md)), which complements—but does not replace—dependency auditing (`npm audit`) and runtime security testing.
+- **Not Implemented (Out of Week 1 Scope):** Authentication, authorization, role-based access control (RBAC), business-specific input validation, rate limiting, CSRF middleware, production deployment hardening, and container runtime security verification.
+
+---
+
+## 7. Frontend Integration Handoff Notes (For GitHub Copilot)
 
 - **Backend API Base URL:** `http://localhost:5000/api`
 - **Health Endpoint:** `GET /api/health`
