@@ -31,11 +31,11 @@ This repository establishes the **Week 1 development foundation** for BoardLink.
 | Root Developer Workflow | **Completed locally** | `26` delegating scripts in root [`package.json`](package.json) (`17` backend + `9` frontend/full-stack) |
 | Initial Backend Verification | **Completed locally** | Independent Phase 14 backend QA passed ([`docs/initial-verification.md`](docs/initial-verification.md)); full-stack pending |
 | Frontend Foundation (Phase 3) | **Completed locally** | React `19.3.1` + Vite `8.4.4` + Tailwind CSS `4.3.5` initialized & verified ([`docs/frontend-setup.md`](docs/frontend-setup.md)) |
-| Frontend UI/UX (GitHub Copilot) | **Pending (Phase 15)** | Technical placeholder active; design system, layouts & interactive views reserved for GitHub Copilot |
+| Frontend UI/UX (GitHub Copilot) | **Ready for Handoff (Pending UI)** | Phase 15 handoff complete ([`.github/copilot-instructions.md`](.github/copilot-instructions.md), [`docs/copilot-frontend-prompt.md`](docs/copilot-frontend-prompt.md)) |
 | Docker Development Setup | **Blocked / Pending** | Docker Desktop & Docker Compose not yet installed on the development machine (Phase 10) |
 | GitHub Push & Pull Request #1 | **Pending** | All work committed locally on `develop`; remote push and PR #1 held until UI & final QA |
 
-See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker, [`docs/frontend-setup.md`](docs/frontend-setup.md) for Phase 3 frontend setup, and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 backend QA results.
+See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker, [`docs/frontend-setup.md`](docs/frontend-setup.md) for Phase 3 frontend setup, [`docs/frontend-handoff.md`](docs/frontend-handoff.md) for Copilot handoff contracts, and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 backend QA results.
 
 ---
 
@@ -231,7 +231,9 @@ See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.m
 | [`docs/development-workflow.md`](docs/development-workflow.md) | Root npm scripts reference, onboarding flow & troubleshooting |
 | [`docs/developer-onboarding.md`](docs/developer-onboarding.md) | Step-by-step setup, MongoDB checks, Git workflow & troubleshooting table |
 | [`docs/frontend-setup.md`](docs/frontend-setup.md) | Phase 3 React 19, Vite 8, Tailwind CSS v4 & API client setup guide |
-| [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | Handoff integration contract & safety boundaries for GitHub Copilot |
+| [`docs/frontend-handoff.md`](docs/frontend-handoff.md) | **Ready** — Complete handoff contract, UI scope & safety rules for GitHub Copilot |
+| [`docs/copilot-frontend-prompt.md`](docs/copilot-frontend-prompt.md) | Copy-paste GitHub Copilot implementation prompt for Week 1 UI |
+| [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Repository-wide coding rules & boundaries read automatically by Copilot |
 | [`docs/initial-verification.md`](docs/initial-verification.md) | Phase 14 independent backend verification, QA evidence & blocker register |
 | [`docs/week-1-status.md`](docs/week-1-status.md) | Original Week 1 traceability matrix, 15-phase progress & blockers |
 
