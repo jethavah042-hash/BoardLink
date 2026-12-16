@@ -88,6 +88,7 @@ Implemented in `backend/src/middleware/security.middleware.js` (`createSecurityM
 - **CORS does not replace authorization:** Allowed methods/headers restrict browser preflight permissions, not server-side access control.
 - **Helmet does not make the application completely secure:** Security headers provide defense-in-depth at the HTTP response layer only.
 - **HTTPS/TLS termination is not implemented:** Enabling HSTS headers in production config does not configure TLS certificates or HTTPS termination (handled by reverse proxy/load balancer in deployment).
+- **Static Security Linting Boundary:** Backend source code is checked by ESLint + `eslint-plugin-security` (see [`docs/security-linting.md`](security-linting.md)), which complements—but does not replace—dependency auditing (`npm audit`) and runtime security testing.
 - **Out of Week 1 Scope:** Authentication, JWT, registration/login, RBAC, rate limiting, and CSRF middleware are intentionally excluded during Week 1.
 
 ---

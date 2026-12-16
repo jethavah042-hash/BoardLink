@@ -10,8 +10,7 @@ export const DEFAULT_BACKEND_ENV_PATH = path.resolve(__dirname, '../../.env');
 const VALID_NODE_ENVS = new Set(['development', 'test', 'production']);
 const DEFAULT_NODE_ENV = 'development';
 const DEFAULT_PORT = 5000;
-const MONGO_URI_SCHEME_PATTERN = /^mongodb(\+srv)?:\/\//i;
-const MONGO_URI_HOST_PATTERN = /^mongodb(\+srv)?:\/\/(?:[^/@\s]+@)?[^/?#\s]+/i;
+const MONGO_SCHEMES = ['mongodb+srv://', 'mongodb://'];
 
 /**
  * Load environment variables from a .env file without overriding pre-set process.env values.
@@ -59,6 +58,34 @@ function validatePort(rawPort, errors) {
   return parsed;
 }
 
+function hasValidMongoAuthority(trimmedUri) {
+  const lower = trimmedUri.toLowerCase();
+  const matchedScheme = MONGO_SCHEMES.find((scheme) =>
+    lower.startsWith(scheme),
+  );
+  if (!matchedScheme) {
+    return false;
+  }
+
+  const afterScheme = trimmedUri.slice(matchedScheme.length);
+  const delimiterIndex = afterScheme.search(/[/?#]/);
+  const authority =
+    delimiterIndex === -1 ? afterScheme : afterScheme.slice(0, delimiterIndex);
+
+  if (authority.length === 0) {
+    return false;
+  }
+
+  const atIndex = authority.lastIndexOf('@');
+  if (atIndex === -1) {
+    return true;
+  }
+
+  const userInfo = authority.slice(0, atIndex);
+  const hostPart = authority.slice(atIndex + 1);
+  return userInfo.length > 0 && hostPart.length > 0;
+}
+
 /**
  * Validate a MongoDB connection URI without exposing credentials in errors.
  *
@@ -71,11 +98,7 @@ export function validateMongoUri(rawUri) {
   }
 
   const trimmed = rawUri.trim();
-  if (
-    /\s/.test(trimmed) ||
-    !MONGO_URI_SCHEME_PATTERN.test(trimmed) ||
-    !MONGO_URI_HOST_PATTERN.test(trimmed)
-  ) {
+  if (/\s/.test(trimmed) || !hasValidMongoAuthority(trimmed)) {
     throw new Error(
       'MONGODB_URI must be a valid mongodb:// or mongodb+srv:// connection string.',
     );

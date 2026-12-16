@@ -12,13 +12,14 @@ Week 1 repository initialization, backend API skeleton, health/readiness endpoin
 - **Phase 6 (MongoDB Connection):** Completed and verified
 - **Phase 7 (Environment Configuration & Validation):** Completed and verified
 - **Phase 8 (CORS Configuration and API Security):** Completed and verified
-- **Phase 9+ (Security Linting, Docker, Automated Testing):** Pending
+- **Phase 9 (ESLint & Security Linting):** Completed and verified
+- **Phase 10+ (Docker Development Setup, Automated Testing):** Pending
 
 > Frontend UI development is intentionally excluded during Week 1 setup and will be handled separately using GitHub Copilot after framework initialization.
 
-## Phase 8 Objective
+## Phase 9 Objective
 
-Configure environment-driven, exact-match CORS middleware ([`backend/src/config/cors.js`](backend/src/config/cors.js)), Helmet v9 HTTP security headers ([`backend/src/middleware/security.middleware.js`](backend/src/middleware/security.middleware.js)), an import-safe Express application factory `createApp(config)` ([`backend/src/app.js`](backend/src/app.js)), and controlled `CorsPolicyError` (`403`) handling ([`backend/src/middleware/error.middleware.js`](backend/src/middleware/error.middleware.js)) without modifying API response contracts or enabling authentication.
+Establish strict ESLint 9 Flat Config JavaScript and static security linting ([`backend/eslint.config.js`](backend/eslint.config.js)) using `@eslint/js`, `eslint-plugin-security`, and `globals`, resolving all code-quality and security lint findings (`0` errors, `0` warnings under `--max-warnings 0`) while preserving all backend APIs and security protections.
 
 ## Technology Stack & Installed Versions
 
@@ -33,6 +34,10 @@ Verified on **Node.js `v24.14.1`**, **npm `11.11.0`**, and **MongoDB Server `8.3
 
 ### Backend DevDependencies
 - `nodemon`: `3.1.14`
+- `eslint`: `9.39.5` *(note: npm emits an end-of-support deprecation warning for `eslint@9.39.5`)*
+- `@eslint/js`: `9.39.5`
+- `eslint-plugin-security`: `4.2.1`
+- `globals`: `17.15.0`
 
 ### Local Database Prerequisite
 - **MongoDB Community Server:** `8.3.2` running as Windows service `MongoDB` on `127.0.0.1:27017`
@@ -69,6 +74,7 @@ BoardLink/
 │   │   │   └── databaseReadiness.js       # Pure readyState === 1 evaluation helper
 │   │   ├── app.js                         # Pure Express app config (no listen / no DB)
 │   │   └── server.js                      # Startup sequence, PORT/URI checks, shutdown
+│   ├── eslint.config.js                   # ESLint 9 Flat Config + eslint-plugin-security
 │   ├── .env                               # Local environment file (gitignored)
 │   ├── .env.example                       # Tracked backend environment template
 │   ├── package-lock.json
@@ -76,7 +82,8 @@ BoardLink/
 ├── docs/
 │   ├── api-contracts.md                   # Health/readiness, CORS & error API contracts
 │   ├── api-security.md                    # CORS, Helmet headers & security boundaries
-│   └── environment-configuration.md       # Environment variable validation & rules
+│   ├── environment-configuration.md       # Environment variable validation & rules
+│   └── security-linting.md                # ESLint Flat Config & security linting guide
 ├── .env.example                           # Root environment variable template
 ├── .gitignore                             # Git ignore rules (.env* ignored, .env.example tracked)
 ├── package.json                           # Root workspace metadata
@@ -125,10 +132,12 @@ Copy `backend/.env.example` to `backend/.env` for local backend execution. `back
 5. Clear timeout and exit `0` (or `1` on shutdown failure).
 *(Note: On Windows, external `childProcess.kill('SIGTERM')` terminates processes via OS `TerminateProcess`; graceful shutdown and duplicate-signal protection were verified via in-process `SIGTERM`/`SIGINT` signal emission.)*
 
-### Startup Commands & Port
+### Startup & Lint Commands
 - **Default Backend Port:** `5000` (`http://localhost:5000`)
 - **Development Mode (Nodemon):** `npm --prefix backend run dev`
 - **Standard Start:** `npm --prefix backend run start`
+- **Strict Lint Check:** `npm --prefix backend run lint` (`eslint . --max-warnings 0`)
+- **Lint Auto-Fix:** `npm --prefix backend run lint:fix` (`eslint . --fix --max-warnings 0`)
 
 ## Phase 5 & Phase 6 API Documentation
 
@@ -161,6 +170,13 @@ See [`docs/api-security.md`](docs/api-security.md) for full details and frontend
 
 ## Verification & Security Audit Status
 
+### Phase 9 ESLint, Security Rules & Regression Results
+- **Flat Config & Rules ([`backend/eslint.config.js`](backend/eslint.config.js)):** `@eslint/js` recommended + `eqeqeq`, `no-var`, `prefer-const`, `no-eval`, `no-implied-eval`, `no-new-func`, underscore-aware `no-unused-vars`, and all `15` `eslint-plugin-security` `recommended` rules (`--print-config` verified).
+- **Initial Lint Run:** Exit `1` (`14` files inspected, `0` errors, `1` warning: `security/detect-unsafe-regex` at `backend/src/config/env.js:14`). Resolved manually by replacing the backtrack-prone regex with linear-time `hasValidMongoAuthority()`. Zero `eslint-disable` suppressions added.
+- **Final Strict Lint (`npm --prefix backend run lint`):** Exit **`0`** (`14` files inspected, **`0` errors**, **`0` warnings**).
+- **Negative Lint Verification:** All `7/7` isolated `--stdin` fixtures (`no-undef`, `no-unused-vars`, `no-dupe-keys`, `no-unreachable`, `no-eval`/`security/detect-eval-with-expression`, `security/detect-unsafe-regex`, `security/detect-object-injection`) failed strict linting with exit `1`.
+- **Live & Regression Verification:** `6/6` live `curl.exe -i` requests against `npm --prefix backend run dev` (`200` health, `200` ready, `404` unknown, `200` approved origin, `403` rejected origin, `204` preflight) and `16/16` backend regression checks passed (`0` failures, `boardlink` `collections: []`, port `5000` free). *(Formal Vitest + Supertest suite is pending Phase 11.)*
+
 ### Phase 8 Security, Live HTTP & Regression Results
 - **Live Server (`npm --prefix backend run dev` + `curl.exe -i`):**
   - Approved `Origin: http://localhost:5173` on `/api/health` → `200 OK`, `Access-Control-Allow-Origin: http://localhost:5173`, `Vary: Origin`, all dev Helmet headers present, `X-Powered-By` absent.
@@ -191,7 +207,7 @@ See [`docs/api-security.md`](docs/api-security.md) for full details and frontend
 
 1. **Frontend Framework Confirmation (Phase 3 Blocker):** Awaiting mentor confirmation on `"React JS 14"` before initializing frontend framework and Tailwind CSS.
 2. **Docker Desktop (Phase 10 Blocker):** Docker Desktop and Docker Compose are not yet installed on this machine; Docker connectivity is not yet verified.
-3. **Upcoming Backend Phases:** Phase 9 (ESLint + `eslint-plugin-security`), Phase 11 (Vitest & Supertest automated suite). *(CORS does not replace authentication/authorization, and TLS termination is outside Week 1 scope.)*
+3. **Pending Backend & Infra Phases:** Phase 10 Docker files/runtime (blocked by missing Docker Desktop) and Phase 11 formal Vitest + Supertest automated test suite. *(Static linting and CORS/Helmet do not replace authentication, authorization, runtime security testing, or TLS termination.)*
 
 ## Git Branch Workflow
 
