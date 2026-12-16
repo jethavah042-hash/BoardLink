@@ -1,11 +1,10 @@
 import mongoose from 'mongoose';
+import { validateMongoUri } from './env.js';
 
 const CONNECTION_OPTIONS = {
   serverSelectionTimeoutMS: 5000,
   connectTimeoutMS: 10000,
 };
-
-const MONGO_URI_PATTERN = /^mongodb(\+srv)?:\/\/.+/i;
 
 let connectionPromise = null;
 let disconnectPromise = null;
@@ -52,21 +51,6 @@ function registerConnectionListeners() {
       `MongoDB connection error (${error?.name || 'Error'}): ${sanitizeMongoMessage(error?.message)}`,
     );
   });
-}
-
-function validateMongoUri(uri) {
-  if (typeof uri !== 'string' || uri.trim().length === 0) {
-    throw new Error('MONGODB_URI is missing or empty.');
-  }
-
-  const trimmed = uri.trim();
-  if (!MONGO_URI_PATTERN.test(trimmed)) {
-    throw new Error(
-      'Invalid MONGODB_URI format. Expected a mongodb:// or mongodb+srv:// URI.',
-    );
-  }
-
-  return trimmed;
 }
 
 /**

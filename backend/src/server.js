@@ -1,34 +1,8 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
 import app from './app.js';
+import { getEnvConfig } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const backendEnvPath = path.resolve(__dirname, '../.env');
-
-dotenv.config({ path: backendEnvPath, quiet: true });
-
-const DEFAULT_PORT = 5000;
 const SHUTDOWN_TIMEOUT_MS = 10000;
-
-function parsePort(rawPort) {
-  if (rawPort === undefined || rawPort === '') {
-    return DEFAULT_PORT;
-  }
-
-  if (!/^\d+$/.test(String(rawPort).trim())) {
-    return null;
-  }
-
-  const parsed = Number.parseInt(String(rawPort).trim(), 10);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-    return null;
-  }
-
-  return parsed;
-}
 
 function startHttpServer(port) {
   return new Promise((resolve, reject) => {
@@ -103,25 +77,18 @@ process.on('SIGTERM', () => {
 });
 
 async function startServer() {
-  const port = parsePort(process.env.PORT);
-
-  if (port === null) {
+  let envConfig;
+  try {
+    envConfig = getEnvConfig();
+  } catch (error) {
     console.error(
-      'Invalid PORT configuration. PORT must be an integer between 1 and 65535.',
+      error?.message || 'Invalid environment configuration.',
     );
     process.exit(1);
   }
 
-  const mongoUri = process.env.MONGODB_URI;
-  if (typeof mongoUri !== 'string' || mongoUri.trim().length === 0) {
-    console.error('Missing required environment configuration: MONGODB_URI.');
-    process.exit(1);
-  }
-
-  const environment = process.env.NODE_ENV || 'development';
-
   try {
-    await connectDB(mongoUri);
+    await connectDB(envConfig.mongoUri);
   } catch (error) {
     console.error(
       error?.message || 'Unable to establish initial MongoDB connection.',
@@ -135,13 +102,15 @@ async function startServer() {
   }
 
   try {
-    server = await startHttpServer(port);
-    console.log(`BoardLink API server running on http://localhost:${port}`);
-    console.log(`Environment: ${environment}`);
+    server = await startHttpServer(envConfig.port);
+    console.log(
+      `BoardLink API server running on http://localhost:${envConfig.port}`,
+    );
+    console.log(`Environment: ${envConfig.nodeEnv}`);
   } catch (error) {
     if (error?.code === 'EADDRINUSE') {
       console.error(
-        `Port ${port} is already in use. Stop the conflicting process or configure a different PORT.`,
+        `Port ${envConfig.port} is already in use. Stop the conflicting process or configure a different PORT.`,
       );
     } else {
       console.error(

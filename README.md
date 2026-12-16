@@ -10,13 +10,14 @@ Week 1 repository initialization, backend API skeleton, health/readiness endpoin
 - **Phase 4 (Express API Skeleton):** Completed and verified
 - **Phase 5 (Health and Readiness APIs):** Completed and verified
 - **Phase 6 (MongoDB Connection):** Completed and verified
-- **Phase 7+ (Env Validation, CORS & Security, Linting, Docker, Testing):** Pending
+- **Phase 7 (Environment Configuration & Validation):** Completed and verified
+- **Phase 8+ (CORS & Security, Linting, Docker, Testing):** Pending
 
 > Frontend UI development is intentionally excluded during Week 1 setup and will be handled separately using GitHub Copilot after framework initialization.
 
-## Phase 6 Objective
+## Phase 7 Objective
 
-Implement environment-driven MongoDB connectivity (`backend/src/config/db.js`) using Mongoose, integrate fail-fast database startup and graceful shutdown cleanup in `backend/src/server.js`, and verify live `GET /api/ready` readiness reporting against the local `boardlink` database without creating business schemas, collections, or sample records.
+Centralize backend environment loading and validation in [`backend/src/config/env.js`](backend/src/config/env.js) (`NODE_ENV`, `PORT`, `MONGODB_URI`, and comma-separated `CORS_ORIGIN`), enforcing strict pre-startup validation before connecting to MongoDB or starting the Express server without exposing sensitive values in errors.
 
 ## Technology Stack & Installed Versions
 
@@ -48,7 +49,8 @@ BoardLink/
 ├── backend/
 │   ├── src/
 │   │   ├── config/
-│   │   │   └── db.js                      # Mongoose connectDB / disconnectDB & lifecycle events
+│   │   │   ├── db.js                      # Mongoose connectDB / disconnectDB & lifecycle events
+│   │   │   └── env.js                     # Centralized dotenv loading & env validation
 │   │   ├── controllers/
 │   │   │   └── health.controller.js       # GET /api/health and /api/ready handlers
 │   │   ├── middleware/
@@ -69,7 +71,8 @@ BoardLink/
 │   ├── package-lock.json
 │   └── package.json
 ├── docs/
-│   └── api-contracts.md                   # Health/readiness & error API contracts
+│   ├── api-contracts.md                   # Health/readiness & error API contracts
+│   └── environment-configuration.md       # Environment variable validation & rules
 ├── .env.example                           # Root environment variable template
 ├── .gitignore                             # Git ignore rules (.env* ignored, .env.example tracked)
 ├── package.json                           # Root workspace metadata
@@ -78,7 +81,14 @@ BoardLink/
 
 ## Environment Configuration & URI Compatibility
 
-Copy `backend/.env.example` to `backend/.env` for local backend execution. `backend/src/server.js` resolves `backend/.env` explicitly via `import.meta.url` so environment loading works consistently whether started from the repository root (`node backend/src/server.js`) or inside `backend/` (`npm --prefix backend run dev`). Pre-set process environment variables take precedence, and `backend/.env` is excluded by `.gitignore`.
+See [`docs/environment-configuration.md`](docs/environment-configuration.md) for complete validation rules and multi-origin `CORS_ORIGIN` syntax.
+
+Copy `backend/.env.example` to `backend/.env` for local backend execution. `backend/src/config/env.js` (`getEnvConfig()`) loads `backend/.env` quietly without overriding pre-set process variables and validates all configuration **before** MongoDB connection or HTTP startup:
+
+- **`NODE_ENV`:** `development`, `test`, or `production` (defaults to `development` if omitted).
+- **`PORT`:** Integer `1–65535` (defaults to `5000` if omitted).
+- **`MONGODB_URI`:** Required `mongodb://` or `mongodb+srv://` URI (shared validator `validateMongoUri()` reused by `db.js`).
+- **`CORS_ORIGIN`:** Required single or comma-separated exact `http://` / `https://` origins (wildcards `*`, paths, queries, and trailing slashes are rejected).
 
 - **Local Development URI:** `MONGODB_URI=mongodb://127.0.0.1:27017/boardlink`
 - **Future Docker Compose URI:** `MONGODB_URI=mongodb://mongodb:27017/boardlink` *(not yet verified; Docker Desktop pending)*
@@ -99,11 +109,9 @@ Copy `backend/.env.example` to `backend/.env` for local backend execution. `back
 ## Backend Startup & Graceful Shutdown Sequence
 
 ### Startup (`backend/src/server.js`)
-1. Load `backend/.env` via `dotenv.config({ path: ..., quiet: true })`.
-2. Validate `PORT` (`1–65535`, fallback `5000`).
-3. Verify `MONGODB_URI` is present and non-empty.
-4. Connect to MongoDB via `await connectDB(mongoUri)` (**fail-fast**: if initial DB connection fails, HTTP server does not start and process exits `1`).
-5. Start HTTP server (`startHttpServer(port)`). If HTTP bind fails (e.g., `EADDRINUSE`), `await disconnectDB()` cleans up the database connection before exiting `1`.
+1. Load `backend/.env` and validate `NODE_ENV`, `PORT`, `MONGODB_URI`, and `CORS_ORIGIN` via `getEnvConfig()`.
+2. Connect to MongoDB via `await connectDB(envConfig.mongoUri)` (**fail-fast**: if env validation or initial DB connection fails, HTTP server does not start and process exits `1`).
+3. Start HTTP server (`startHttpServer(envConfig.port)`). If HTTP bind fails (e.g., `EADDRINUSE`), `await disconnectDB()` cleans up the database connection before exiting `1`.
 
 ### Graceful Shutdown (`SIGINT` / `SIGTERM`)
 1. Idempotent `isShuttingDown` guard prevents duplicate shutdown execution.
@@ -129,7 +137,10 @@ See [`docs/api-contracts.md`](docs/api-contracts.md) for full contracts and fron
 
 ## Verification & Security Audit Status
 
-### Phase 6 Integration, Failure & Regression Results
+### Phase 7 Validation, Fail-Fast & Regression Results
+- **Isolated Verification Suite (`34/34` checks passed, `0` failed):** Pure `app.js`/`env.js` imports, single and comma-separated `CORS_ORIGIN` normalization/deduplication, optional defaults, Atlas `mongodb+srv://` URI format, missing/empty/malformed `MONGODB_URI` & `CORS_ORIGIN`, wildcard/trailing-slash/path/credential/invalid-scheme `CORS_ORIGIN` rejection, invalid `NODE_ENV` & `PORT`, multi-error aggregation, zero secret leakage in error messages, server fail-fast abort before MongoDB connection on invalid env, live `npm --prefix backend run dev` with multi-origin `CORS_ORIGIN`, `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`), `404`/`400`/`413`, and graceful shutdown (`exit 0`). *(Formal Vitest + Supertest suite is pending Phase 11.)*
+
+### Phase 6 Integration Summary (Previously Verified)
 - **Local MongoDB Ping:** `{"ping":{"ok":1},"version":"8.3.2","db":"boardlink"}` (`0` collections created).
 - **Live Server (`npm --prefix backend run dev` + `curl.exe -i`):**
   - Startup logs: `MongoDB connected successfully` / `Database: boardlink` / `BoardLink API server running on http://localhost:5000` / `Environment: development`
@@ -146,7 +157,7 @@ See [`docs/api-contracts.md`](docs/api-contracts.md) for full contracts and fron
 
 1. **Frontend Framework Confirmation (Phase 3 Blocker):** Awaiting mentor confirmation on `"React JS 14"` before initializing frontend framework and Tailwind CSS.
 2. **Docker Desktop (Phase 10 Blocker):** Docker Desktop and Docker Compose are not yet installed on this machine; Docker connectivity is not yet verified.
-3. **Upcoming Backend Phases:** Phase 7 (`env.js` full environment validation), Phase 8 (CORS & Helmet middleware), Phase 9 (ESLint + `eslint-plugin-security`), Phase 11 (Vitest & Supertest automated suite).
+3. **Upcoming Backend Phases:** Phase 8 (CORS & Helmet middleware), Phase 9 (ESLint + `eslint-plugin-security`), Phase 11 (Vitest & Supertest automated suite).
 
 ## Git Branch Workflow
 
