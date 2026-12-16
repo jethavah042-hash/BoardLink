@@ -1,10 +1,18 @@
 import { sendError } from '../utils/apiResponse.js';
+import { CORS_ERROR_CODE, CorsPolicyError } from '../config/cors.js';
 
 function isValidHttpErrorStatus(status) {
   return Number.isInteger(status) && status >= 400 && status <= 599;
 }
 
 function resolveErrorDetails(err) {
+  if (err instanceof CorsPolicyError || err?.code === CORS_ERROR_CODE) {
+    return {
+      statusCode: 403,
+      message: 'Origin not allowed by CORS policy',
+    };
+  }
+
   if (
     err?.type === 'entity.too.large' ||
     err?.status === 413 ||

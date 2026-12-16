@@ -1,10 +1,10 @@
-import app from './app.js';
+import { createApp } from './app.js';
 import { getEnvConfig } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10000;
 
-function startHttpServer(port) {
+function startHttpServer(app, port) {
   return new Promise((resolve, reject) => {
     const httpServer = app.listen(port);
 
@@ -87,6 +87,11 @@ async function startServer() {
     process.exit(1);
   }
 
+  const app = createApp({
+    corsOrigins: envConfig.corsOrigins,
+    nodeEnv: envConfig.nodeEnv,
+  });
+
   try {
     await connectDB(envConfig.mongoUri);
   } catch (error) {
@@ -102,7 +107,7 @@ async function startServer() {
   }
 
   try {
-    server = await startHttpServer(envConfig.port);
+    server = await startHttpServer(app, envConfig.port);
     console.log(
       `BoardLink API server running on http://localhost:${envConfig.port}`,
     );

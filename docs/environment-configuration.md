@@ -39,7 +39,12 @@ CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 
 Validated output exposes both:
 - `corsOrigin`: normalized comma-joined string
-- `corsOrigins`: frozen array of validated origin strings (ready for Phase 8 CORS allowlist middleware)
+- `corsOrigins`: frozen array of validated origin strings consumed by `createApp()` and `createCorsOptions()` in `backend/src/config/cors.js`
+
+Strict matching & policy notes:
+- CORS matching uses exact string comparison (`http://localhost:5173` does not allow `http://localhost:5173/` or subdomains).
+- Trailing slashes are rejected by `validateEnv()`.
+- Credentialed CORS (`Access-Control-Allow-Credentials: true`) is disabled in Week 1 (`credentials: false`).
 
 Rejected examples:
 - `*` (wildcard origin disabled)

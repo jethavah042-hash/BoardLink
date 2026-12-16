@@ -14,7 +14,7 @@ Verifies that the Express HTTP server is running and able to handle requests, in
 
 - **Full URL:** `GET http://localhost:5000/api/health`
 - **Success Status:** `200 OK`
-- **Verified Live Response (Phase 6):**
+- **Verified Live Response:**
 ```json
 {
   "success": true,
@@ -43,7 +43,7 @@ Returned when `mongoose.connection.readyState === 1` (`connected`) — **verifie
 ```
 
 #### Unavailable Response (`503 Service Unavailable`)
-Returned when `mongoose.connection.readyState !== 1` (`disconnected`, `connecting`, `disconnecting`, or unknown) — **verified via isolated readiness state tests**:
+Returned when `mongoose.connection.readyState !== 1` (`disconnected`, `connecting`, `disconnecting`, or unknown):
 ```json
 {
   "success": false,
@@ -68,7 +68,32 @@ Evaluated purely by `backend/src/utils/databaseReadiness.js` (`isDatabaseReady(r
 
 ---
 
-## 3. Standard Error Response Format
+## 3. CORS & Preflight Contracts (Phase 8)
+
+### Approved Origin & No-Origin Requests
+- Requests with an `Origin` matching an entry in `CORS_ORIGIN` (e.g., provisional `http://localhost:5173`) receive `Access-Control-Allow-Origin: <origin>` and `Vary: Origin`.
+- Requests without an `Origin` header (such as `curl`, Postman, health checks) are allowed without setting a wildcard `Access-Control-Allow-Origin` header.
+- `Access-Control-Allow-Credentials` is **not** enabled (`credentials: false`).
+
+### `OPTIONS` Preflight Behavior
+- Approved preflight requests return **`204 No Content`** with:
+  - `Access-Control-Allow-Origin: <approved-origin>`
+  - `Access-Control-Allow-Methods: GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS`
+  - `Access-Control-Allow-Headers: Content-Type,Authorization`
+  - `Access-Control-Max-Age: 600`
+
+### Rejected Origin (`403 Forbidden`)
+Requests (including `OPTIONS` preflight) carrying an unapproved `Origin` are rejected prior to route handlers without `Access-Control-Allow-Origin`:
+```json
+{
+  "success": false,
+  "message": "Origin not allowed by CORS policy"
+}
+```
+
+---
+
+## 4. Standard Error Response Format
 
 All error and unmatched route responses follow the standard JSON structure (`backend/src/utils/apiResponse.js` and error/notFound middlewares):
 
@@ -81,27 +106,30 @@ All error and unmatched route responses follow the standard JSON structure (`bac
 
 | Condition | HTTP Status | Example `message` |
 | --- | --- | --- |
+| Unapproved `Origin` header | `403` | `"Origin not allowed by CORS policy"` |
 | Unmatched route (`/api/*` or root `/*`) | `404` | `"Route not found"` |
 | Malformed JSON request body | `400` | `"Invalid JSON payload"` |
 | Request body exceeds `100kb` limit | `413` | `"Request payload too large"` |
 | Unexpected internal server error | `500` | `"Internal server error"` |
 
-> Stack traces, internal error details (in production), database connection strings, and credentials are never included in API responses.
+> Stack traces, internal error details (in production), database connection strings, CORS allowlists, and credentials are never included in API responses.
 
 ---
 
-## 4. Startup & MongoDB Integration Behavior (Phase 6)
+## 5. Startup & MongoDB Integration Behavior
 
-- **MongoDB Integration Status:** Connected to local MongoDB (`mongodb://127.0.0.1:27017/boardlink`, server `8.3.2`) via `backend/src/config/db.js` (`connectDB` / `disconnectDB`).
-- **Fail-Fast Startup Policy:** During server startup (`backend/src/server.js`), the backend validates `PORT` and `MONGODB_URI`, connects to MongoDB first, and only binds HTTP port `5000` after MongoDB connects. If the initial database connection fails, the HTTP server does not start and the process exits with code `1`.
-- **When HTTP `503` Applies:** Once the HTTP server is running, if the MongoDB connection drops or transitions out of `readyState === 1` (e.g., `disconnected`, `connecting`, or `disconnecting`), `GET /api/health` continues returning `200` while `GET /api/ready` immediately returns `503 Service Unavailable` with `Cache-Control: no-store`.
+- **MongoDB Integration Status:** Connected to local MongoDB (`mongodb://127.0.0.1:27017/boardlink`, server `8.3.2`) via `backend/src/config/db.js`.
+- **Fail-Fast Startup Policy:** During server startup (`backend/src/server.js`), environment configuration is validated first, then MongoDB connects before HTTP port `5000` binds.
+- **When HTTP `503` Applies:** Once the HTTP server is running, if the MongoDB connection drops or transitions out of `readyState === 1`, `GET /api/health` continues returning `200` while `GET /api/ready` immediately returns `503 Service Unavailable` with `Cache-Control: no-store`.
 
 ---
 
-## 5. Frontend Integration Instructions (For GitHub Copilot)
+## 6. Frontend Integration Instructions (For GitHub Copilot)
 
 - Read the API base URL from the frontend environment variable (`VITE_API_BASE_URL=http://localhost:5000/api` for Vite, or the confirmed framework equivalent) rather than hardcoding URLs.
-- Use `GET /api/health` for lightweight process availability checks and `GET /api/ready` to confirm backend + MongoDB availability before loading application views.
-- Always inspect HTTP status codes (`200` vs `503` / `4xx` / `500`) alongside the JSON `success` boolean, and gracefully render loading or service-unavailable states when `/api/ready` returns `503` or the API is unreachable.
+- Ensure the active frontend origin (e.g., provisional `http://localhost:5173`) is listed in backend `CORS_ORIGIN`.
+- Do not enable `credentials: 'include'` / `withCredentials: true` (credentialed CORS is disabled in Week 1).
+- Use `GET /api/health` for process availability checks and `GET /api/ready` to confirm backend + MongoDB availability before loading application views.
+- Always handle network errors, `503` responses from `/api/ready`, and note that browsers may block JavaScript access to error response bodies when a request fails a CORS check (`403`).
 - Do not cache `/api/ready` responses on the client; the backend explicitly sends `Cache-Control: no-store`.
-- **Remaining Pre-Integration Note:** Full CORS and Helmet middleware (Phase 8) are not yet mounted in `app.js`, so browser cross-origin calls from the frontend origin will require Phase 8 CORS configuration before browser integration testing.
+- Frontend code must never store or expose MongoDB credentials.

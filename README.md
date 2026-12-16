@@ -11,13 +11,14 @@ Week 1 repository initialization, backend API skeleton, health/readiness endpoin
 - **Phase 5 (Health and Readiness APIs):** Completed and verified
 - **Phase 6 (MongoDB Connection):** Completed and verified
 - **Phase 7 (Environment Configuration & Validation):** Completed and verified
-- **Phase 8+ (CORS & Security, Linting, Docker, Testing):** Pending
+- **Phase 8 (CORS Configuration and API Security):** Completed and verified
+- **Phase 9+ (Security Linting, Docker, Automated Testing):** Pending
 
 > Frontend UI development is intentionally excluded during Week 1 setup and will be handled separately using GitHub Copilot after framework initialization.
 
-## Phase 7 Objective
+## Phase 8 Objective
 
-Centralize backend environment loading and validation in [`backend/src/config/env.js`](backend/src/config/env.js) (`NODE_ENV`, `PORT`, `MONGODB_URI`, and comma-separated `CORS_ORIGIN`), enforcing strict pre-startup validation before connecting to MongoDB or starting the Express server without exposing sensitive values in errors.
+Configure environment-driven, exact-match CORS middleware ([`backend/src/config/cors.js`](backend/src/config/cors.js)), Helmet v9 HTTP security headers ([`backend/src/middleware/security.middleware.js`](backend/src/middleware/security.middleware.js)), an import-safe Express application factory `createApp(config)` ([`backend/src/app.js`](backend/src/app.js)), and controlled `CorsPolicyError` (`403`) handling ([`backend/src/middleware/error.middleware.js`](backend/src/middleware/error.middleware.js)) without modifying API response contracts or enabling authentication.
 
 ## Technology Stack & Installed Versions
 
@@ -49,13 +50,15 @@ BoardLink/
 ├── backend/
 │   ├── src/
 │   │   ├── config/
+│   │   │   ├── cors.js                    # Environment-driven CORS allowlist & preflight config
 │   │   │   ├── db.js                      # Mongoose connectDB / disconnectDB & lifecycle events
 │   │   │   └── env.js                     # Centralized dotenv loading & env validation
 │   │   ├── controllers/
 │   │   │   └── health.controller.js       # GET /api/health and /api/ready handlers
 │   │   ├── middleware/
-│   │   │   ├── error.middleware.js        # Centralized 4-arg Express error handler
-│   │   │   └── notFound.middleware.js     # Unmatched route 404 JSON handler
+│   │   │   ├── error.middleware.js        # Centralized 4-arg Express error handler (incl. 403 CORS)
+│   │   │   ├── notFound.middleware.js     # Unmatched route 404 JSON handler
+│   │   │   └── security.middleware.js     # Environment-aware Helmet v9 security headers
 │   │   ├── models/                        # Reserved (empty during Week 1)
 │   │   ├── routes/
 │   │   │   ├── health.routes.js           # Health & readiness route definitions
@@ -71,7 +74,8 @@ BoardLink/
 │   ├── package-lock.json
 │   └── package.json
 ├── docs/
-│   ├── api-contracts.md                   # Health/readiness & error API contracts
+│   ├── api-contracts.md                   # Health/readiness, CORS & error API contracts
+│   ├── api-security.md                    # CORS, Helmet headers & security boundaries
 │   └── environment-configuration.md       # Environment variable validation & rules
 ├── .env.example                           # Root environment variable template
 ├── .gitignore                             # Git ignore rules (.env* ignored, .env.example tracked)
@@ -135,7 +139,37 @@ See [`docs/api-contracts.md`](docs/api-contracts.md) for full contracts and fron
   - Connected (`readyState === 1`): `200 OK` → `{"success":true,"status":"ready","database":"connected"}`
   - Unavailable (`readyState !== 1`): `503 Service Unavailable` → `{"success":false,"status":"not_ready","database":"disconnected"}`
 
+## API Security & Middleware Architecture
+
+See [`docs/api-security.md`](docs/api-security.md) for full details and frontend handoff security notes.
+
+- **Middleware Execution Order (`createApp({ corsOrigins, nodeEnv })`):**
+  1. `express()` & `app.disable('x-powered-by')`
+  2. `createSecurityMiddleware({ nodeEnv })` (Helmet v9)
+  3. `cors(createCorsOptions(corsOrigins))` (Express 5-compatible CORS & `OPTIONS` preflight before routes/404)
+  4. `express.json({ limit: '100kb' })` & `express.urlencoded({ extended: true, limit: '100kb' })`
+  5. `/api` routes → `notFoundMiddleware` (`404`) → `errorMiddleware` (`403` / `400` / `413` / `500`)
+- **CORS Policy (`cors.js`):**
+  - Exact matching against comma-separated `CORS_ORIGIN` values (multi-origin supported; no wildcards, substring/suffix matching, or allowlist mutation).
+  - **Approved Origin:** Returns `Access-Control-Allow-Origin: <origin>` and `Vary: Origin`.
+  - **Rejected Origin (including `null`, unknown domains, wrong ports, malformed values):** Throws `CorsPolicyError` (`CORS_ORIGIN_NOT_ALLOWED`) → HTTP `403` `{"success":false,"message":"Origin not allowed by CORS policy"}` with no `Access-Control-Allow-Origin`, no allowlist exposure, and no stack trace.
+  - **No-Origin Requests (`curl`, Postman, health checks):** Allowed without emitting wildcard `Access-Control-Allow-Origin`.
+  - **Methods & Headers:** `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` and `Content-Type, Authorization`; `credentials: false`; `OPTIONS` preflight returns `204` with `Access-Control-Max-Age: 600`.
+- **Helmet Security (`security.middleware.js`):**
+  - **Development (`nodeEnv !== 'production'`):** Disables `Strict-Transport-Security` and CSP `upgrade-insecure-requests` so plain local HTTP (`localhost`) is not forced to HTTPS while retaining `CSP`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, and `Cross-Origin-Resource-Policy: same-origin`.
+  - **Production (`nodeEnv === 'production'`):** Preserves full Helmet v9 defaults including `Strict-Transport-Security: max-age=31536000; includeSubDomains` and CSP `upgrade-insecure-requests`.
+
 ## Verification & Security Audit Status
+
+### Phase 8 Security, Live HTTP & Regression Results
+- **Live Server (`npm --prefix backend run dev` + `curl.exe -i`):**
+  - Approved `Origin: http://localhost:5173` on `/api/health` → `200 OK`, `Access-Control-Allow-Origin: http://localhost:5173`, `Vary: Origin`, all dev Helmet headers present, `X-Powered-By` absent.
+  - Approved `Origin: http://localhost:5173` on `/api/ready` → `200 OK`, `Cache-Control: no-store`, `{"success":true,"status":"ready","database":"connected"}`.
+  - Rejected `Origin: https://unknown.example` on `/api/health` → `403 Forbidden`, `{"success":false,"message":"Origin not allowed by CORS policy"}`, no `Access-Control-Allow-Origin`.
+  - No-Origin on `/api/health` → `200 OK`, no `Access-Control-Allow-Origin`.
+  - Approved `OPTIONS /api/health` preflight → `204 No Content`, `Access-Control-Allow-Methods: GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS`, `Access-Control-Allow-Headers: Content-Type,Authorization`, `Access-Control-Max-Age: 600`.
+  - Rejected `OPTIONS /api/health` preflight → `403 Forbidden`, no `Access-Control-Allow-Origin`.
+- **Isolated Security & Regression Checks (`32/32` checks + `12/12` targeted Phase 7 checks passed after resolving `p.on('close')` stdio timing on port-conflict check):** Multi-origin & HTTPS allowlists, all 9 rejected-origin categories, unsupported preflight methods/headers not granted, Helmet headers across 7 response types (`200`, `503`, `404`, `403`, `400`, `413`, `204`), isolated production HSTS + CSP check, non-CORS 500 error isolation, fail-fast startup, port-conflict DB cleanup, and simulated in-process `SIGTERM`/`SIGINT` graceful shutdown. *(HTTP-level verification only; browser & Vitest suite pending.)*
 
 ### Phase 7 Validation, Fail-Fast & Regression Results
 - **Isolated Verification Suite (`34/34` checks passed, `0` failed):** Pure `app.js`/`env.js` imports, single and comma-separated `CORS_ORIGIN` normalization/deduplication, optional defaults, Atlas `mongodb+srv://` URI format, missing/empty/malformed `MONGODB_URI` & `CORS_ORIGIN`, wildcard/trailing-slash/path/credential/invalid-scheme `CORS_ORIGIN` rejection, invalid `NODE_ENV` & `PORT`, multi-error aggregation, zero secret leakage in error messages, server fail-fast abort before MongoDB connection on invalid env, live `npm --prefix backend run dev` with multi-origin `CORS_ORIGIN`, `/api/health` (`200`), `/api/ready` (`200`, `Cache-Control: no-store`), `404`/`400`/`413`, and graceful shutdown (`exit 0`). *(Formal Vitest + Supertest suite is pending Phase 11.)*
@@ -157,7 +191,7 @@ See [`docs/api-contracts.md`](docs/api-contracts.md) for full contracts and fron
 
 1. **Frontend Framework Confirmation (Phase 3 Blocker):** Awaiting mentor confirmation on `"React JS 14"` before initializing frontend framework and Tailwind CSS.
 2. **Docker Desktop (Phase 10 Blocker):** Docker Desktop and Docker Compose are not yet installed on this machine; Docker connectivity is not yet verified.
-3. **Upcoming Backend Phases:** Phase 8 (CORS & Helmet middleware), Phase 9 (ESLint + `eslint-plugin-security`), Phase 11 (Vitest & Supertest automated suite).
+3. **Upcoming Backend Phases:** Phase 9 (ESLint + `eslint-plugin-security`), Phase 11 (Vitest & Supertest automated suite). *(CORS does not replace authentication/authorization, and TLS termination is outside Week 1 scope.)*
 
 ## Git Branch Workflow
 
