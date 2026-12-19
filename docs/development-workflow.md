@@ -11,7 +11,7 @@
 
 BoardLink keeps `backend/` (`boardlink-backend@0.1.0`) and `frontend/` (`boardlink-frontend@0.1.0`) as independent npm packages without workspace hoisting or conflicting root lockfiles. Root npm scripts in [`package.json`](../package.json) delegate cleanly via `npm --prefix backend ...` and `npm --prefix frontend ...`.
 
-> **Important Script Convention:** Existing commands (`npm run dev`, `npm start`, `npm test`, `npm run lint`, and `npm run check`) remain **backend-only** to avoid breaking backend workflow expectations. Use `npm run dev:frontend`, `npm run lint:frontend`, `npm run build:frontend`, and `npm run check:fullstack` for frontend and combined workflows. Phase 10 (Docker Desktop) remains pending.
+> **Important Script Convention:** Existing commands (`npm run dev`, `npm start`, `npm test`, `npm run lint`, and `npm run check`) remain **backend-only** to avoid breaking backend workflow expectations. Use `npm run dev:frontend`, `npm run lint:frontend`, `npm run build:frontend`, `npm run check:fullstack`, and `npm run docker:up` / `docker:down` / `docker:logs` / `docker:ps` for frontend, full-stack, and Compose workflows. Note: Docker Compose runtime is blocked on this Windows workstation due to a host virtualization issue.
 
 ---
 
@@ -79,10 +79,14 @@ Verify running endpoints:
 
 ---
 
-## 4. Root npm Script Reference (`26` Scripts)
+## 4. Root npm Script Reference (`30` Scripts)
 
 | Root Command | Purpose & Execution Behavior | Prerequisites | Long-Running | MongoDB | Modifies Files | Exit Behavior |
 | --- | --- | --- | --- | --- | --- | --- |
+| `npm run docker:up` | Runs `docker compose up --build -d` (MongoDB internal, backend `:5000`, frontend `:5173`) | Operational Docker Engine & Compose | No (detached) | Container | No (creates volume) | `0` when engine active; blocked on this host |
+| `npm run docker:down` | Runs `docker compose down` (preserves `mongodb-data` volume) | Operational Docker Engine | No | No | No | `0` on clean stop |
+| `npm run docker:logs` | Streams `docker compose logs --follow` | Running Compose containers | Yes | No | No | `Ctrl+C` to stop tailing |
+| `npm run docker:ps` | Lists Compose container status (`docker compose ps`) | Operational Docker Engine | No | No | No | `0` when engine responds |
 | `npm run install:backend` | Runs `npm --prefix backend ci` for reproducible locked install | `backend/package-lock.json`, no locks on `backend/node_modules` | No | No | Yes (replaces `backend/node_modules`) | `0` on success; non-zero on error |
 | `npm run install:frontend` | Runs `npm --prefix frontend ci` for reproducible locked frontend install | `frontend/package-lock.json`, no locks on `frontend/node_modules` | No | No | Yes (replaces `frontend/node_modules`) | `0` on success; non-zero on error |
 | `npm run dev` | Alias for `npm run dev:backend` (backend only) | Installed deps, `backend/.env`, MongoDB running | Yes | Yes | No | Stays running until `Ctrl+C` (`1` on startup fail) |
@@ -146,10 +150,6 @@ Verify running endpoints:
 
 ---
 
-## 8. Future Docker & Orchestration Roadmap (Not Yet Implemented)
+## 8. Docker Runtime Note & Optional Future Scripts
 
-Once Phase 10 (Docker Development Setup) is completed and approved, root `package.json` may be extended with:
-- **Future Docker Scripts:** `docker:up`, `docker:down`, `docker:logs`
-- **Future Multi-Process Dev Runner:** Combined `dev:all` runner (currently separate terminals run `npm run dev:backend` and `npm run dev:frontend`)
-
-*(These commands are intentionally omitted until Docker files exist and multi-process orchestration is approved.)*
+Docker configuration (`docker-compose.yml`, `backend/Dockerfile.dev`, `frontend/Dockerfile.dev`, `.dockerignore`) and `docker:*` root scripts are implemented and `docker compose config --quiet` passes. Container runtime verification remains blocked by a Windows host virtualization issue affecting WSL 2 and Docker Desktop; local development uses separate terminals (`npm run dev:backend` and `npm run dev:frontend`) against local MongoDB `8.3.2`. A combined `dev:all` process runner may be considered in future weeks if required.

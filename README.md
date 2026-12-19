@@ -9,16 +9,17 @@ Week 1 MERN stack repository initialization, Express.js API foundation, MongoDB 
 This repository establishes the **Week 1 development foundation** for BoardLink. The currently implemented scope covers:
 
 - Repository initialization and `main` / `develop` branch workflow
-- Frontend foundation (`boardlink-frontend@0.1.0`): React `19.3.1`, Vite `8.4.4`, Tailwind CSS `4.3.5`, JavaScript ES Modules, `env.js` validation, `systemApi.js` Fetch service, ESLint `10.17.0` Flat Config, and minimal placeholder
+- Frontend application (`boardlink-frontend@0.1.0`): React `19.3.1`, Vite `8.4.4`, Tailwind CSS `4.3.5`, JavaScript ES Modules, `env.js` validation, `systemApi.js` Fetch service, ESLint `10.17.0` Flat Config, and responsive **Development Environment Status UI**
 - Modular Express.js ES Module API skeleton (`createApp` factory + `server.js` lifecycle)
 - MongoDB connectivity via Mongoose (`boardlink` database) with fail-fast startup and graceful shutdown
 - Centralized environment configuration and validation (`NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`)
 - Environment-driven CORS allowlist and Helmet HTTP security headers
 - Strict backend ESLint 9 Flat Config + `eslint-plugin-security` static analysis
 - Vitest + Supertest automated unit/integration testing and V8 code coverage
-- Root delegating npm scripts for reproducible backend & frontend installation, execution, and quality checks
+- Docker development configuration (`Dockerfile.dev`, `.dockerignore`, `docker-compose.yml`, and Compose npm scripts)
+- Root delegating npm scripts (`30` scripts) for reproducible backend, frontend, QA, and Docker workflows
 
-> Phase 3 provides the technical frontend foundation only (no final UI/UX, layouts, or business screens). Actual UI design and components will be implemented separately using GitHub Copilot.
+> Docker development configuration has been implemented and Compose syntax validation has passed. Container runtime verification is currently blocked by a Windows host virtualization issue affecting WSL 2 and Docker Desktop. The application has been successfully verified using the local Node.js and MongoDB development environment.
 
 ---
 
@@ -28,12 +29,11 @@ This repository establishes the **Week 1 development foundation** for BoardLink.
 | --- | --- | --- |
 | Backend Foundation & API | **Completed locally** | Express skeleton, `/api/health`, `/api/ready`, MongoDB connection, env validation, CORS & Helmet |
 | Security Linting & Automated QA | **Completed locally** | `0` ESLint errors/warnings (`15` security rules); `137/137` Vitest/Supertest tests; V8 thresholds met |
-| Root Developer Workflow | **Completed locally** | `26` delegating scripts in root [`package.json`](package.json) (`17` backend + `9` frontend/full-stack) |
-| Initial Backend Verification | **Completed locally** | Independent Phase 14 backend QA passed ([`docs/initial-verification.md`](docs/initial-verification.md)); full-stack pending |
-| Frontend Foundation (Phase 3) | **Completed locally** | React `19.3.1` + Vite `8.4.4` + Tailwind CSS `4.3.5` initialized & verified ([`docs/frontend-setup.md`](docs/frontend-setup.md)) |
-| Frontend UI/UX (GitHub Copilot) | **Ready for Handoff (Pending UI)** | Phase 15 handoff complete ([`.github/copilot-instructions.md`](.github/copilot-instructions.md), [`docs/copilot-frontend-prompt.md`](docs/copilot-frontend-prompt.md)) |
-| Docker Development Setup | **Blocked / Pending** | Docker Desktop & Docker Compose not yet installed on the development machine (Phase 10) |
-| GitHub Push & Pull Request #1 | **Pending** | All work committed locally on `develop`; remote push and PR #1 held until UI & final QA |
+| Root Developer Workflow | **Completed locally** | `30` scripts in root [`package.json`](package.json) (`17` backend + `9` frontend/full-stack + `4` Docker Compose) |
+| Initial Backend Verification | **Completed locally** | Independent Phase 14 backend QA passed ([`docs/initial-verification.md`](docs/initial-verification.md)) |
+| Frontend Foundation & Status UI | **Completed & Verified** | React `19.3.1` + Vite `8.4.4` + Tailwind CSS `4.3.5` ([`docs/frontend-setup.md`](docs/frontend-setup.md)); live UI, browser CORS & refresh verified |
+| Docker Development Setup | **Config Validated / Runtime Blocked** | `docker-compose.yml`, `Dockerfile.dev`, `.dockerignore` & scripts pass `docker compose config --quiet`; container runtime blocked by Windows host virtualization |
+| GitHub Push & Pull Request #1 | **Submitted (`develop` → `main`)** | Pushed `main` baseline & `develop` commits to GitHub; Pull Request #1 created (open, not merged) |
 
 See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requirement traceability matrix and 15-phase progress tracker, [`docs/frontend-setup.md`](docs/frontend-setup.md) for Phase 3 frontend setup, [`docs/frontend-handoff.md`](docs/frontend-handoff.md) for Copilot handoff contracts, and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 backend QA results.
 
@@ -55,7 +55,7 @@ See [`docs/week-1-status.md`](docs/week-1-status.md) for the complete requiremen
 | Backend Linting & Security | `eslint`, `@eslint/js`, `eslint-plugin-security`, `globals` | `9.39.5` / `9.39.5` / `4.2.1` / `17.15.0` |
 | Testing & Coverage | `vitest`, `supertest`, `@vitest/coverage-v8` | `5.1.2` / `7.3.2` / `5.1.2` |
 | Version Control | Git | `2.53.0.windows.2` (`main` & `develop` local branches) |
-| Containers | Docker & Docker Compose | **Pending** Docker Desktop installation (Phase 10) |
+| Containers | Docker & Docker Compose (`docker-compose.yml`) | Compose syntax validated (`mongo:8.0`, Node `24-alpine`); runtime blocked on Windows host virtualization |
 
 ---
 
@@ -91,6 +91,8 @@ BoardLink/
 │   │   ├── setup/test.setup.js          # Test env isolation & mock cleanup
 │   │   ├── unit/                        # 6 unit test suites (98 tests)
 │   │   └── integration/                 # 7 integration test suites (39 tests)
+│   ├── .dockerignore                    # Docker ignore rules (node_modules, .env*, dist)
+│   ├── Dockerfile.dev                   # Backend dev container (Node 24 Alpine, port 5000)
 │   ├── .env.example                     # Tracked backend environment template
 │   ├── eslint.config.js                 # ESLint 9 Flat Config + eslint-plugin-security
 │   ├── vitest.config.js                 # Vitest + V8 coverage configuration
@@ -99,20 +101,29 @@ BoardLink/
 ├── frontend/
 │   ├── public/                          # Empty static directory (untracked until populated)
 │   ├── src/
+│   │   ├── components/
+│   │   │   ├── layout/                  # Header.jsx, Footer.jsx
+│   │   │   └── status/                  # StatusCard.jsx
 │   │   ├── config/env.js                # VITE_API_BASE_URL validation & normalization
+│   │   ├── hooks/useSystemStatus.js     # API health & MongoDB readiness state hook
+│   │   ├── pages/HomePage.jsx           # Week 1 Development Status UI
 │   │   ├── services/systemApi.js        # Fetch API client for /api/health & /api/ready
-│   │   ├── App.jsx                      # Minimal technical placeholder (for Copilot replacement)
-│   │   ├── index.css                    # Tailwind CSS v4 entrypoint
+│   │   ├── App.jsx                      # Application root component
+│   │   ├── index.css                    # Tailwind CSS v4 entrypoint & base styles
 │   │   └── main.jsx                     # React 19 StrictMode root mount
+│   ├── Dockerfile.dev                   # Frontend dev container (Node 24 Alpine, port 5173)
 │   ├── .env.example                     # Tracked frontend environment template
 │   ├── eslint.config.js                 # ESLint 10 Flat Config (React Hooks + Refresh)
 │   ├── index.html                       # Document title: BoardLink
 │   ├── package.json                     # Independent frontend manifest (boardlink-frontend)
 │   ├── package-lock.json                # Locked frontend dependency tree
 │   └── vite.config.js                   # Vite 8 + React + Tailwind v4 plugin & strict ports
+├── .github/copilot-instructions.md      # GitHub Copilot repository guidelines
 ├── docs/                                # Architecture, API, frontend, security, QA & onboarding guides
+├── .dockerignore                        # Root Docker build exclusions
 ├── .env.example                         # Tracked root environment template
 ├── .gitignore                           # Ignores node_modules, .env*, coverage, build, logs
+├── docker-compose.yml                   # Multi-container dev stack (mongodb, backend, frontend)
 ├── package.json                         # Root delegating npm scripts
 └── README.md                            # Project overview & entry point
 ```
@@ -157,13 +168,25 @@ npm run dev:backend
 npm run dev:frontend
 ```
 
-### Future GitHub Clone Workflow (Applicable After Authorized Initial Push)
+### GitHub Clone Workflow
 ```powershell
 git clone https://github.com/jethavah042-hash/BoardLink.git
 cd BoardLink
 git switch develop
 npm run install:backend
+npm run install:frontend
 ```
+
+### Docker Compose Commands (Config Validated; Host Runtime Blocked on This Workstation)
+On a host with an operational Docker Engine and WSL 2 / virtualization active:
+```powershell
+docker compose config --quiet
+npm run docker:up       # docker compose up --build -d (mongodb internal, backend :5000, frontend :5173)
+npm run docker:ps       # docker compose ps
+npm run docker:logs     # docker compose logs --follow
+npm run docker:down     # docker compose down (preserves mongodb-data volume)
+```
+> MongoDB in [`docker-compose.yml`](docker-compose.yml) runs on the internal Compose network (`mongodb://mongodb:27017/boardlink`) without publishing host port `27017`, preventing conflicts with any local MongoDB service.
 
 ---
 
@@ -191,6 +214,7 @@ All commands run from the repository root (`package.json`). Note that `npm run d
 - **Linting:** `npm run lint`, `npm run lint:backend` (`--max-warnings 0`), `npm run lint:fix`, `npm run lint:frontend`, `npm run lint:frontend:fix`
 - **Backend Testing & Coverage:** `npm test`, `npm run test:backend`, `npm run test:unit`, `npm run test:integration`, `npm run test:watch`, `npm run test:coverage`
 - **Quality Checks:** `npm run check` (backend lint + coverage), `npm run check:fullstack` (`npm run check && npm run lint:frontend && npm run build:frontend`)
+- **Docker Compose:** `npm run docker:up`, `npm run docker:down`, `npm run docker:logs`, `npm run docker:ps`
 - **Security Audits:** `npm run audit:production`, `npm run audit:backend`, `npm run audit:frontend`, `npm run audit:frontend:production`
 
 See [`docs/development-workflow.md`](docs/development-workflow.md) for full script behavior, prerequisites, and troubleshooting.
@@ -199,10 +223,12 @@ See [`docs/development-workflow.md`](docs/development-workflow.md) for full scri
 
 ## Testing and Quality
 
-- **Automated Suite (`npm test`):** `13` files (`6` unit, `7` integration), **`137` passed**, `0` failed, `0` skipped.
+- **Backend Automated Suite (`npm test`):** `13` files (`6` unit, `7` integration), **`137` passed**, `0` failed, `0` skipped.
 - **V8 Coverage (`npm run test:coverage`):** Statements **`94.07%`** (≥85%), Branches **`86.09%`** (≥80%), Functions **`96.29%`** (≥85%), Lines **`94.03%`** (≥85%).
-- **Strict ESLint (`npm run lint`):** Exit `0`, `0` errors, `0` warnings (`15` `eslint-plugin-security` rules active).
-- **Database Mocking vs. Live Checks:** Default automated tests isolate Mongoose with mocks (`db.test.js`, `readiness.api.test.js`) and never modify `boardlink`; live MongoDB (`8.3.2`) connectivity is verified separately via `mongosh` and live smoke checks (`npm run dev`, `npm start`, `curl.exe -i`).
+- **Strict ESLint (`npm run lint` & `npm run lint:frontend`):** Exit `0`, `0` errors, `0` warnings (`15` backend `eslint-plugin-security` rules + React Hooks / Fast Refresh rules active).
+- **Frontend Production Build (`npm run build:frontend`) & `npm run check:fullstack`:** Exited `0`; Vite compiled React 19 + Tailwind CSS v4 bundle cleanly.
+- **Docker Compose Validation (`docker compose config --quiet`):** Exited `0` *(runtime container startup blocked on Windows host virtualization)*.
+- **Database Mocking & Live Browser Checks:** Default automated tests isolate Mongoose with mocks (`db.test.js`, `readiness.api.test.js`) and never modify `boardlink`; live MongoDB (`8.3.2`) connectivity and live browser-origin CORS fetches (`http://localhost:5173` -> `http://localhost:5000/api/health` & `/api/ready`) passed with `0` console errors.
 
 See [`docs/testing-and-qa.md`](docs/testing-and-qa.md) for detailed test matrices and [`docs/initial-verification.md`](docs/initial-verification.md) for Phase 14 verification evidence.
 
@@ -241,7 +267,6 @@ See [`docs/api-security.md`](docs/api-security.md) and [`docs/security-linting.m
 
 ## Known Limitations
 
-1. **Frontend UI/UX Pending (GitHub Copilot):** Technical frontend foundation (Phase 3) is complete; final UI/UX, design system, layouts, and interactive backend status views will be built separately by GitHub Copilot.
-2. **Docker Runtime Pending (Phase 10):** Docker Desktop and Docker Compose are not installed on this workstation.
-3. **Full-Stack & Browser API Verification Pending (Phase 14):** Independent backend verification is complete and Phase 3 placeholder rendering passed in `webview_browser`; real browser-origin `fetch()` CORS checks and full-stack container runs remain pending UI/Docker completion.
-4. **Platform & Scope Boundaries:** Verified on Windows only (Linux/macOS reviewed by design); authentication, authorization, RBAC, rate limiting, and TLS termination are outside Week 1 scope.
+1. **Docker Host Runtime Limitation (Phase 10):** Docker development configuration has been implemented and Compose syntax validation has passed. Container runtime verification is currently blocked by a Windows host virtualization issue affecting WSL 2 and Docker Desktop. The application has been successfully verified using the local Node.js and MongoDB development environment.
+2. **Backend Development Dependency Advisories:** `npm run audit:backend` reports `2` moderate dev-only advisories in transitive `minimatch@10.2.6` via `nodemon@3.1.14` (`npm run audit:production`, `npm run audit:frontend`, and `npm run audit:frontend:production` report `0` vulnerabilities).
+3. **Platform & Scope Boundaries:** Verified on Windows only (Linux/macOS reviewed by design); authentication, authorization, RBAC, rate limiting, and TLS termination are outside Week 1 scope.
