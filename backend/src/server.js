@@ -1,0 +1,138 @@
+import { createApp } from './app.js';
+import { getEnvConfig } from './config/env.js';
+import { connectDB, disconnectDB } from './config/db.js';
+
+const SHUTDOWN_TIMEOUT_MS = 10000;
+
+function startHttpServer(app, port) {
+  return new Promise((resolve, reject) => {
+    const httpServer = app.listen(port);
+
+    const onListening = () => {
+      httpServer.off('error', onError);
+      resolve(httpServer);
+    };
+
+    const onError = (error) => {
+      httpServer.off('listening', onListening);
+      reject(error);
+    };
+
+    httpServer.once('listening', onListening);
+    httpServer.once('error', onError);
+  });
+}
+
+let server = null;
+let isShuttingDown = false;
+
+async function gracefulShutdown(signal) {
+  if (isShuttingDown) {
+    return;
+  }
+  isShuttingDown = true;
+
+  console.log(`\nReceived ${signal}. Shutting down BoardLink API server...`);
+
+  const forceExitTimer = setTimeout(() => {
+    console.error('Forced shutdown after timeout.');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  forceExitTimer.unref();
+
+  let exitCode = 0;
+
+  try {
+    if (server) {
+      await new Promise((resolve, reject) => {
+        server.close((err) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+          resolve();
+        });
+      });
+      server = null;
+      console.log('BoardLink API server closed cleanly.');
+    }
+
+    await disconnectDB();
+  } catch (error) {
+    console.error(
+      `Error during graceful shutdown: ${error?.message || 'Unknown error'}`,
+    );
+    exitCode = 1;
+  } finally {
+    clearTimeout(forceExitTimer);
+    process.exit(exitCode);
+  }
+}
+
+process.on('SIGINT', () => {
+  void gracefulShutdown('SIGINT');
+});
+process.on('SIGTERM', () => {
+  void gracefulShutdown('SIGTERM');
+});
+
+async function startServer() {
+  let envConfig;
+  try {
+    envConfig = getEnvConfig();
+  } catch (error) {
+    console.error(
+      error?.message || 'Invalid environment configuration.',
+    );
+    process.exit(1);
+  }
+
+  const app = createApp({
+    corsOrigins: envConfig.corsOrigins,
+    nodeEnv: envConfig.nodeEnv,
+  });
+
+  try {
+    await connectDB(envConfig.mongoUri);
+  } catch (error) {
+    console.error(
+      error?.message || 'Unable to establish initial MongoDB connection.',
+    );
+    try {
+      await disconnectDB();
+    } catch {
+      // Ignore secondary cleanup error during fail-fast startup abort.
+    }
+    process.exit(1);
+  }
+
+  try {
+    server = await startHttpServer(app, envConfig.port);
+    console.log(
+      `BoardLink API server running on http://localhost:${envConfig.port}`,
+    );
+    console.log(`Environment: ${envConfig.nodeEnv}`);
+  } catch (error) {
+    if (error?.code === 'EADDRINUSE') {
+      console.error(
+        `Port ${envConfig.port} is already in use. Stop the conflicting process or configure a different PORT.`,
+      );
+    } else {
+      console.error(
+        `Failed to start BoardLink API server: ${error?.code || error?.name || 'Unknown error'}`,
+      );
+    }
+
+    try {
+      await disconnectDB();
+    } catch (disconnectError) {
+      console.error(
+        disconnectError?.message ||
+          'Failed to disconnect MongoDB after HTTP startup failure.',
+      );
+    }
+    process.exit(1);
+  }
+}
+
+void startServer();
