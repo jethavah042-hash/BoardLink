@@ -34,6 +34,10 @@
     "audit:frontend": "npm --prefix frontend audit",
     "audit:frontend:production": "npm --prefix frontend audit --omit=dev",
     "check": "npm run lint && npm run test:coverage",
-    "check:fullstack": "npm run check && npm run lint:frontend && npm run build:frontend"
+    "check:fullstack": "npm run check && npm run lint:frontend && npm run build:frontend",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs --follow",
+    "docker:ps": "docker compose ps"
   }
 }

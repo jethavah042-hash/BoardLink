@@ -1,0 +1,15 @@
+node_modules/
+**/node_modules/
+.git/
+.gitignore
+.env
+.env.*
+!**/.env.example
+dist/
+**/dist/
+coverage/
+**/coverage/
+*.log
+Dockerfile*
+docker-compose*.yml
+docker-compose*.yaml
